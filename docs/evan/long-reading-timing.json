@@ -1,0 +1,334 @@
+{
+  "first_audio_seconds": 0.46480804100000006,
+  "metrics": {
+    "type": "done",
+    "audio_seconds": 39.04,
+    "elapsed_seconds": 24.207286208984442,
+    "first_audio_seconds": 0.44682087493129075,
+    "cache_hits": 0,
+    "segments": 6,
+    "real_time_factor": 0.6200636836317737,
+    "review_status": "unreviewed"
+  },
+  "audio_sha256": "79310e2f9b37cc4648182326eba4a7e583eca8d5a66a2c85b5149b9480784962",
+  "initial_buffer_seconds": 0.5,
+  "simulated_underruns": [],
+  "arrivals": [
+    {
+      "at": 1.049927084,
+      "seconds": 0.64,
+      "segment": 0
+    },
+    {
+      "at": 1.9840375840000002,
+      "seconds": 0.64,
+      "segment": 0
+    },
+    {
+      "at": 1.984898334,
+      "seconds": 0.64,
+      "segment": 0
+    },
+    {
+      "at": 2.076264084,
+      "seconds": 0.64,
+      "segment": 0
+    },
+    {
+      "at": 3.1366625,
+      "seconds": 0.64,
+      "segment": 0
+    },
+    {
+      "at": 3.1372269999999998,
+      "seconds": 0.64,
+      "segment": 0
+    },
+    {
+      "at": 3.137449375,
+      "seconds": 0.32,
+      "segment": 0
+    },
+    {
+      "at": 3.812274875,
+      "seconds": 0.64,
+      "segment": 1
+    },
+    {
+      "at": 4.190103709,
+      "seconds": 0.64,
+      "segment": 1
+    },
+    {
+      "at": 4.797471042,
+      "seconds": 0.64,
+      "segment": 1
+    },
+    {
+      "at": 5.8972605,
+      "seconds": 0.64,
+      "segment": 1
+    },
+    {
+      "at": 5.898063584,
+      "seconds": 0.64,
+      "segment": 1
+    },
+    {
+      "at": 5.89865675,
+      "seconds": 0.64,
+      "segment": 1
+    },
+    {
+      "at": 6.073948084,
+      "seconds": 0.64,
+      "segment": 1
+    },
+    {
+      "at": 7.424470667,
+      "seconds": 0.64,
+      "segment": 1
+    },
+    {
+      "at": 7.424963417,
+      "seconds": 0.32,
+      "segment": 1
+    },
+    {
+      "at": 7.4252605,
+      "seconds": 0.64,
+      "segment": 2
+    },
+    {
+      "at": 7.488470959,
+      "seconds": 0.64,
+      "segment": 2
+    },
+    {
+      "at": 8.908379542,
+      "seconds": 0.64,
+      "segment": 2
+    },
+    {
+      "at": 8.9088265,
+      "seconds": 0.64,
+      "segment": 2
+    },
+    {
+      "at": 8.909055709,
+      "seconds": 0.64,
+      "segment": 2
+    },
+    {
+      "at": 9.029033667,
+      "seconds": 0.64,
+      "segment": 2
+    },
+    {
+      "at": 9.528904584,
+      "seconds": 0.64,
+      "segment": 2
+    },
+    {
+      "at": 10.182046042,
+      "seconds": 0.64,
+      "segment": 2
+    },
+    {
+      "at": 10.182441459,
+      "seconds": 0.64,
+      "segment": 2
+    },
+    {
+      "at": 10.866327042,
+      "seconds": 0.56,
+      "segment": 2
+    },
+    {
+      "at": 11.000008959,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 11.957337417,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 11.95796,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 12.140025542,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 12.785665917,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 13.339605667,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 13.849325417,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 13.849722334,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 14.173217584,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 14.433410625,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 15.730396,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 15.73078575,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 15.731029625,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 16.140787292,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 16.652863292,
+      "seconds": 0.64,
+      "segment": 3
+    },
+    {
+      "at": 16.913118209,
+      "seconds": 0.24,
+      "segment": 3
+    },
+    {
+      "at": 16.957990084,
+      "seconds": 0.64,
+      "segment": 4
+    },
+    {
+      "at": 17.480710667,
+      "seconds": 0.64,
+      "segment": 4
+    },
+    {
+      "at": 19.078902667,
+      "seconds": 0.64,
+      "segment": 4
+    },
+    {
+      "at": 19.079632959,
+      "seconds": 0.64,
+      "segment": 4
+    },
+    {
+      "at": 19.079941125,
+      "seconds": 0.64,
+      "segment": 4
+    },
+    {
+      "at": 19.080206584,
+      "seconds": 0.64,
+      "segment": 4
+    },
+    {
+      "at": 19.217701084,
+      "seconds": 0.64,
+      "segment": 4
+    },
+    {
+      "at": 20.120070834,
+      "seconds": 0.64,
+      "segment": 4
+    },
+    {
+      "at": 20.120509584,
+      "seconds": 0.64,
+      "segment": 4
+    },
+    {
+      "at": 21.186958667,
+      "seconds": 0.64,
+      "segment": 4
+    },
+    {
+      "at": 21.187365417,
+      "seconds": 0.64,
+      "segment": 4
+    },
+    {
+      "at": 21.187629084,
+      "seconds": 0.64,
+      "segment": 4
+    },
+    {
+      "at": 21.811778917,
+      "seconds": 0.48,
+      "segment": 4
+    },
+    {
+      "at": 22.673242792,
+      "seconds": 0.64,
+      "segment": 5
+    },
+    {
+      "at": 22.673753292,
+      "seconds": 0.64,
+      "segment": 5
+    },
+    {
+      "at": 22.688200042,
+      "seconds": 0.64,
+      "segment": 5
+    },
+    {
+      "at": 23.672942625,
+      "seconds": 0.64,
+      "segment": 5
+    },
+    {
+      "at": 24.491243084,
+      "seconds": 0.64,
+      "segment": 5
+    },
+    {
+      "at": 24.491610084,
+      "seconds": 0.64,
+      "segment": 5
+    },
+    {
+      "at": 24.491873,
+      "seconds": 0.64,
+      "segment": 5
+    },
+    {
+      "at": 24.611251,
+      "seconds": 0.64,
+      "segment": 5
+    }
+  ],
+  "note": "Arrival-time buffer simulation, not a microphone measurement."
+}

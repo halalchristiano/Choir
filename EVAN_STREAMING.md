@@ -124,3 +124,5 @@ Use a new output directory for each run. A first run that already hits the cache
 is not a fresh-synthesis measurement. Use `--take 1` (or another unused take)
 to measure fresh synthesis without deleting saved recordings. Do not claim Speechify-level latency based
 on fixtures or a worker that has not completed model loading.
+
+Recorded real-voice results and limits: [validation](docs/evan/VALIDATION.md).

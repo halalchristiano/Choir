@@ -1,0 +1,91 @@
+{
+  "real_voice": true,
+  "text": "Welcome to the listening studio. We can begin listening while the rest of the reading is being prepared.",
+  "take": 1,
+  "readiness_wait_seconds": 416.00699083300003,
+  "model_load_seconds": 310.6121191660641,
+  "runs": [
+    {
+      "type": "done",
+      "audio_seconds": 4.96,
+      "elapsed_seconds": 3.240283083054237,
+      "first_audio_seconds": 0.42990291700698435,
+      "cache_hits": 0,
+      "segments": 2,
+      "real_time_factor": 0.6532828796480317,
+      "review_status": "unreviewed",
+      "run": "first",
+      "text": "Welcome to the listening studio. We can begin listening while the rest of the reading is being prepared.",
+      "client_first_audio_seconds": 0.437216707999994,
+      "client_elapsed_seconds": 5.3718073329999925,
+      "audio_sha256": "bf4d3394e88fd7525b948e9628d759d17420bdb4aacb2294d6e73ba712cf0d6f"
+    },
+    {
+      "type": "done",
+      "audio_seconds": 4.96,
+      "elapsed_seconds": 0.008062292006798089,
+      "first_audio_seconds": 0.0004127500578761101,
+      "cache_hits": 2,
+      "segments": 2,
+      "real_time_factor": 0.001625462098144776,
+      "review_status": "unreviewed",
+      "run": "cached",
+      "text": "Welcome to the listening studio. We can begin listening while the rest of the reading is being prepared.",
+      "client_first_audio_seconds": 0.0035725419999721453,
+      "client_elapsed_seconds": 0.43126620900000034,
+      "audio_sha256": "bf4d3394e88fd7525b948e9628d759d17420bdb4aacb2294d6e73ba712cf0d6f"
+    },
+    {
+      "type": "done",
+      "audio_seconds": 3.92,
+      "elapsed_seconds": 2.405754250008613,
+      "first_audio_seconds": 0.42608424997888505,
+      "cache_hits": 0,
+      "segments": 1,
+      "real_time_factor": 0.6137128188797482,
+      "review_status": "unreviewed",
+      "run": "warm_new",
+      "text": "Here is another reading, using the voice that is already loaded.",
+      "client_first_audio_seconds": 0.4302686670000071,
+      "client_elapsed_seconds": 2.936529957999994,
+      "audio_sha256": "5cc7eaba12b73b2284445585319ea97d7493bf382d1d52d18a7d708e8cd9528c"
+    }
+  ],
+  "profile": {
+    "engine": "evan-stream-v1",
+    "adapter_sha256": "96e1746c34d634a4cc2a60a90cd91697de67aa846029af2823867480037c969b",
+    "speaker_sha256": "556c811f70bc383da932d5feede396bff2d8ceccb220b15400c2b4a4041ca67c",
+    "base_model": "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit",
+    "base_revision": "50f45ef0047cde7e84c2ef04326acb8ada2436a7",
+    "model_files": {
+      "config.json": "b404fb6f99dac6f7a81f3a03af5675b131ecf9936ac75a7c9d75e54044600044",
+      "generation_config.json": "f1b90b4513f3b34c62851049e2492d7b4c5940daf1276f89c82b8ef04127f3aa",
+      "model.safetensors": "9488e7005cc0cf44f8804eb543668d0763bb1c649ce6f1eddc663519524b3182",
+      "model.safetensors.index.json": "7829f1cc24f5cbd7d7a3ba888bb08c7cf52d82ba79a4f0f3756d41f8bf5e52b4",
+      "preprocessor_config.json": "efdde1022ea9d76928bf7a9cd53139138f5ba2e466e837f08f6105ab1af1c119",
+      "speech_tokenizer/config.json": "ee65bb901c876664ab8707c487157aa1a6ee57c65969b28fb5ec9dc211e68167",
+      "speech_tokenizer/configuration.json": "6bc26d64eb5024b4d1dab5a52371958b429256d6c9d59787f1f5294a54e0cebd",
+      "speech_tokenizer/model.safetensors": "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258",
+      "speech_tokenizer/preprocessor_config.json": "fcb3805e597e786d4067706e602f6688524640f8d3396790e2e09b5942fcbdfb",
+      "tokenizer_config.json": "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670",
+      "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+    },
+    "runtime": {
+      "mlx": "0.32.4",
+      "mlx-audio": "0.6.1",
+      "transformers": "5.20.2",
+      "tokenizers": "0.23.3"
+    },
+    "implementation_sha256": "e46d0815069ad1764e6eaf5f2c8ab95bb908454f7e4d6e70866d46050c6fbf90",
+    "interval": 0.64,
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "top_k": 50,
+    "repetition_penalty": 1.05,
+    "max_tokens": 900,
+    "sample_rate": 24000,
+    "pcm_gain": 0.85
+  },
+  "review_status": "unreviewed",
+  "note": "First PCM received, not first audible speech. No voice-quality approval implied."
+}
