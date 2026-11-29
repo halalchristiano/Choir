@@ -44,3 +44,13 @@ apply it), and fixes the benchmark RNG seed to 20261129. The runner compares
 1/2/4/8 threads and exports the best measured samples. The upstream license is
 preserved in `LICENSE.upstream`. No thread-sweep result should be inferred from
 the earlier initial native run, whose requested thread value was not wired.
+
+If registry publication stalls while iterating on this benchmark, `reuse_image.py`
+can run inside the already verified private model image. It fetches only three
+benchmark files from pinned Choir commit `fa571b2`, verifies their SHA-256 hashes,
+restores only the explicitly listed disposable upstream source files, applies
+the benchmark patch, and recompiles the small native target. Model artifacts and
+reference tensors remain unchanged. Keep the outer 30-minute timeout and NEVER
+restart policy. This is a diagnostic shortcut, not a production startup design.
+Railway redeploying a specific older deployment preserves that deployment's
+startup config; a new configuration deployment is required to apply an override.
