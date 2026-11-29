@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import time
 import urllib.request
+import urllib.error
 from evan_client import render
 
 
@@ -21,8 +22,14 @@ def main():
     while True:
         request = urllib.request.Request(a.url.rstrip('/')+'/health', headers={
             **({'Authorization': 'Bearer '+token} if token else {})})
-        with urllib.request.urlopen(request, timeout=10) as response:
-            health = json.load(response)
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                health = json.load(response)
+        except (TimeoutError, urllib.error.URLError):
+            if time.monotonic()-started > a.wait_seconds:
+                raise TimeoutError('Worker did not respond before the readiness deadline')
+            time.sleep(5)
+            continue
         if health.get('error'): raise RuntimeError(health['error'])
         if health['ready']: break
         if time.monotonic()-started > a.wait_seconds:
