@@ -1,0 +1,73 @@
+{
+  "deploymentId": "57e254af-de32-4448-8f1c-51d065e24680",
+  "notes": "Unreviewed. Second passage interrupted for combined optimization.",
+  "events": [
+    {
+      "timestamp": "2026-11-29T22:51:34.549187400Z",
+      "stage": "torch_convolution_verified",
+      "version": "2.9.1+cpu",
+      "threads": 8
+    },
+    {
+      "timestamp": "2026-11-29T22:51:38.627909968Z",
+      "stage": "loaded",
+      "seconds": 5.377901252359152,
+      "profile": {
+        "engine": "evan-linux-cpu-probe-v1",
+        "device": "cpu",
+        "execution": {
+          "disable_compile": "1",
+          "eager": "1",
+          "float32": "1",
+          "dense": "0",
+          "torch_conv": "1"
+        },
+        "adapter_sha256": "96e1746c34d634a4cc2a60a90cd91697de67aa846029af2823867480037c969b",
+        "speaker_sha256": "556c811f70bc383da932d5feede396bff2d8ceccb220b15400c2b4a4041ca67c",
+        "base_model": "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit",
+        "base_revision": "50f45ef0047cde7e84c2ef04326acb8ada2436a7",
+        "runtime": {
+          "mlx": "0.32.4",
+          "mlx-audio": "0.6.1",
+          "numpy": "2.5.4",
+          "transformers": "5.20.2",
+          "tokenizers": "0.23.3"
+        },
+        "implementation_sha256": "d1c18179a013e4b214356f659cf737458773c455e3efa644fbd1a3b0ae021071",
+        "sampling": {
+          "temperature": 0.7,
+          "top_p": 0.9,
+          "top_k": 50,
+          "repetition_penalty": 1.05,
+          "max_tokens": 900,
+          "interval": 0.64,
+          "gain": 0.85
+        }
+      }
+    },
+    {
+      "timestamp": "2026-11-29T22:51:58.781270319Z",
+      "stage": "first_pcm",
+      "text": "Welcome to the listening studio.",
+      "seconds": 20.213264357298613
+    },
+    {
+      "timestamp": "2026-11-29T22:52:29.837388199Z",
+      "stage": "completed_passage",
+      "text": "Welcome to the listening studio.",
+      "first_pcm_seconds": 20.213264357298613,
+      "generation_seconds": 51.26855796575546,
+      "audio_seconds": 2.08,
+      "real_time_factor": 24.64834517584397,
+      "review_status": "unreviewed",
+      "cache_read_seconds": 0.0003407970070838928,
+      "audio_sha256": "037b83b2e6377da6f63e9b3444e6551b427a70896c6c5d6c304f6c257f623ca4"
+    },
+    {
+      "timestamp": "2026-11-29T22:52:50.077539566Z",
+      "stage": "first_pcm",
+      "text": "Here is another reading, using the voice that is already loaded.",
+      "seconds": 20.171668153256178
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "deploymentId": "86a673f4-6f4b-442f-8f85-005d68d5919c",
+  "notes": "First passage completed and hash-verified; second interrupted for dense-weight experiment. Audio not auditioned. No public endpoint or production readiness claimed.",
+  "events": [
+    {
+      "timestamp": "2026-11-29T22:44:11.362385679Z",
+      "stage": "precision",
+      "floating_parameters": "float32",
+      "quantized_weights": "unchanged"
+    },
+    {
+      "timestamp": "2026-11-29T22:44:12.039465096Z",
+      "stage": "loaded",
+      "seconds": 2.7967301458120346,
+      "profile": {
+        "engine": "evan-linux-cpu-probe-v1",
+        "device": "cpu",
+        "execution": {
+          "disable_compile": "1",
+          "eager": "1",
+          "float32": "1",
+          "dense": null
+        },
+        "adapter_sha256": "96e1746c34d634a4cc2a60a90cd91697de67aa846029af2823867480037c969b",
+        "speaker_sha256": "556c811f70bc383da932d5feede396bff2d8ceccb220b15400c2b4a4041ca67c",
+        "base_model": "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit",
+        "base_revision": "50f45ef0047cde7e84c2ef04326acb8ada2436a7",
+        "runtime": {
+          "mlx": "0.32.4",
+          "mlx-audio": "0.6.1",
+          "numpy": "2.5.4",
+          "transformers": "5.20.2",
+          "tokenizers": "0.23.3"
+        },
+        "implementation_sha256": "d32f1d8d6623b198e752264efdef56a9a099aa683bc38f3cff91070e1f2de766",
+        "sampling": {
+          "temperature": 0.7,
+          "top_p": 0.9,
+          "top_k": 50,
+          "repetition_penalty": 1.05,
+          "max_tokens": 900,
+          "interval": 0.64,
+          "gain": 0.85
+        }
+      }
+    },
+    {
+      "timestamp": "2026-11-29T22:45:08.794017651Z",
+      "stage": "first_pcm",
+      "text": "Welcome to the listening studio.",
+      "seconds": 48.13445894792676
+    },
+    {
+      "timestamp": "2026-11-29T22:47:12.075994987Z",
+      "stage": "completed_passage",
+      "text": "Welcome to the listening studio.",
+      "first_pcm_seconds": 48.13445894792676,
+      "generation_seconds": 170.7829665467143,
+      "audio_seconds": 2.32,
+      "real_time_factor": 73.61334764944583,
+      "review_status": "unreviewed",
+      "cache_read_seconds": 0.00042309612035751343,
+      "audio_sha256": "faccf62fb4e0cbdf1c90908ae0a4d6f4f8295b94d1a0cf69f11fa01a6599fdad"
+    }
+  ]
+}

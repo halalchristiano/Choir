@@ -43,6 +43,44 @@ def main():
             if count[0]<=12 or count[0]%500==0:emit('linear_passed',index=count[0])
             return y
         nn.QuantizedLinear.__call__=eager
+    if os.environ.get('EVAN_CPU_TORCH_CONV')=='1':
+        import torch
+        import torch.nn.functional as F
+        torch.set_num_threads(8)
+        torch.set_num_interop_threads(1)
+        torch.set_grad_enabled(False)
+        originals={nn.Conv1d:nn.Conv1d.__call__,nn.ConvTranspose1d:nn.ConvTranspose1d.__call__}
+        tensors={}
+        def torch_conv(layer,x):
+            transpose=isinstance(layer,nn.ConvTranspose1d)
+            if id(layer) not in tensors:
+                axes=(2,0,1) if transpose else (0,2,1)
+                weight=torch.from_numpy(np.array(layer.weight.astype(mx.float32))).permute(*axes).contiguous()
+                bias=torch.from_numpy(np.array(layer.bias.astype(mx.float32))) if 'bias' in layer else None
+                tensors[id(layer)]=(layer,weight,bias)
+            _,weight,bias=tensors[id(layer)]
+            inp=torch.from_numpy(np.array(x.astype(mx.float32))).permute(0,2,1).contiguous()
+            if transpose:
+                out=F.conv_transpose1d(inp,weight,bias,stride=layer.stride,padding=layer.padding,
+                    output_padding=layer.output_padding,dilation=layer.dilation)
+            else:
+                out=F.conv1d(inp,weight,bias,stride=layer.stride,padding=layer.padding,
+                    dilation=layer.dilation,groups=layer.groups)
+            return mx.array(out.permute(0,2,1).contiguous().numpy()).astype(x.dtype)
+        # Verify layouts, bias, grouping, dilation and transpose against native MLX.
+        for layer in (nn.Conv1d(4,6,3,padding=2,dilation=2),
+                      nn.Conv1d(4,4,3,groups=4,stride=2),
+                      nn.ConvTranspose1d(4,6,4,stride=2,padding=1,output_padding=1)):
+            x=mx.random.normal((1,16,4))
+            expected_audio=originals[type(layer)](layer,x)
+            actual_audio=torch_conv(layer,x)
+            mx.eval(expected_audio,actual_audio)
+            if not mx.allclose(expected_audio,actual_audio,atol=1e-5,rtol=1e-4).item():
+                raise RuntimeError('CPU convolution layout equivalence failed')
+        tensors.clear()
+        nn.Conv1d.__call__=torch_conv
+        nn.ConvTranspose1d.__call__=torch_conv
+        emit('torch_convolution_verified',version=torch.__version__,threads=torch.get_num_threads())
     from mlx_audio.tts.utils import load_model
     from voice_finetune_mlx import add_lora, MODEL, MODEL_REVISION
     from evan_cache import PassageCache, identity, file_digest
@@ -108,7 +146,7 @@ def main():
         model.eval()
         mx.eval(model.parameters())
     profile = dict(engine='evan-linux-cpu-probe-v1', device='cpu',
-        execution=dict(disable_compile=os.environ.get('MLX_DISABLE_COMPILE'),eager=os.environ.get('EVAN_CPU_EAGER'),float32=os.environ.get('EVAN_CPU_FLOAT32'),dense=os.environ.get('EVAN_CPU_DENSE')), adapter_sha256=expected,
+        execution=dict(disable_compile=os.environ.get('MLX_DISABLE_COMPILE'),eager=os.environ.get('EVAN_CPU_EAGER'),float32=os.environ.get('EVAN_CPU_FLOAT32'),dense=os.environ.get('EVAN_CPU_DENSE'),torch_conv=os.environ.get('EVAN_CPU_TORCH_CONV')), adapter_sha256=expected,
         speaker_sha256=file_digest(root/'speaker.safetensors'), base_model=MODEL, base_revision=MODEL_REVISION,
         runtime={p:importlib.metadata.version(p) for p in ('mlx','mlx-audio','numpy','transformers','tokenizers')},
         implementation_sha256=file_digest(__file__),

@@ -40,3 +40,10 @@ Diagnostic switches (isolated probe only):
 All switches are part of the cache identity. Kernel smoke tests and periodic
 stack traces distinguish loading, numerical execution and actual PCM output.
 A successful container deployment alone is not a successful synthesis test.
+
+`EVAN_CPU_TORCH_CONV=1` uses pinned PyTorch 2.9.1 CPU convolutions for the
+existing MLX decoder weights. Before loading Evan, grouped/dilated/strided and
+transposed convolution examples must match MLX within atol=1e-5, rtol=1e-4.
+This is an experimental inference-only bridge, not a new voice or approval of
+audio quality. CPU installation uses the official PyTorch wheel index:
+https://pytorch.org/get-started/previous-versions/
