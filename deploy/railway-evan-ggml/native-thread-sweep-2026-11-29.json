@@ -1,0 +1,335 @@
+{
+  "deploymentId": "6dc56636-7863-48fe-a74a-8a23f69b5f70",
+  "chunk_frames": 8,
+  "context_frames": 48,
+  "seed": 20261129,
+  "benchmark_source_commit": "fa571b2",
+  "events": [
+    {
+      "timestamp": "2026-11-29T23:46:59.328169466Z",
+      "stage": "native_parity",
+      "tensor": "hidden",
+      "cosine": 0.995786862,
+      "relative_l2": 0.091833919
+    },
+    {
+      "timestamp": "2026-11-29T23:46:59.328176116Z",
+      "stage": "native_parity",
+      "tensor": "logits",
+      "cosine": 0.997269204,
+      "relative_l2": 0.074046659
+    },
+    {
+      "timestamp": "2026-11-29T23:47:02.778458795Z",
+      "stage": "native_first_pcm",
+      "case": 0,
+      "seconds": 2.198561
+    },
+    {
+      "timestamp": "2026-11-29T23:47:22.765734436Z",
+      "stage": "native_stage_timing",
+      "case": 0,
+      "threads": 1,
+      "generation_including_decode_ms": 15694,
+      "decode_ms": 12687
+    },
+    {
+      "timestamp": "2026-11-29T23:47:22.765744856Z",
+      "stage": "native_completed",
+      "case": 0,
+      "first_pcm_seconds": 2.198561,
+      "generation_seconds": 15.693725,
+      "audio_seconds": 2.296875,
+      "real_time_factor": 6.832642,
+      "threads": 1,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:47:22.765757965Z",
+      "stage": "native_first_pcm",
+      "case": 1,
+      "seconds": 2.360784
+    },
+    {
+      "timestamp": "2026-11-29T23:47:52.794874733Z",
+      "stage": "native_stage_timing",
+      "case": 1,
+      "threads": 1,
+      "generation_including_decode_ms": 30875,
+      "decode_ms": 26615
+    },
+    {
+      "timestamp": "2026-11-29T23:47:52.794877243Z",
+      "stage": "native_completed",
+      "case": 1,
+      "first_pcm_seconds": 2.360784,
+      "generation_seconds": 30.875446,
+      "audio_seconds": 3.256875,
+      "real_time_factor": 9.480083,
+      "threads": 1,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:47:52.794879913Z",
+      "stage": "native_audio_verified",
+      "threads": 1,
+      "case": 0,
+      "sha256": "2fb1aaa5bd39a1e00292fcb14b9aca12dfa448a58156c824ca5556d18c39915d",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:47:52.794882513Z",
+      "stage": "native_audio_verified",
+      "threads": 1,
+      "case": 1,
+      "sha256": "3bada3c63b58a7fc22afdb37f61a1d02ff1db2b4afaf08004abee83b4c032cf2",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:47:52.794888362Z",
+      "stage": "native_parity",
+      "tensor": "hidden",
+      "cosine": 0.995786862,
+      "relative_l2": 0.091833919
+    },
+    {
+      "timestamp": "2026-11-29T23:47:52.794890732Z",
+      "stage": "native_parity",
+      "tensor": "logits",
+      "cosine": 0.997269204,
+      "relative_l2": 0.074046659
+    },
+    {
+      "timestamp": "2026-11-29T23:47:52.796339656Z",
+      "stage": "native_first_pcm",
+      "case": 0,
+      "seconds": 1.450213
+    },
+    {
+      "timestamp": "2026-11-29T23:47:58.849889787Z",
+      "stage": "native_stage_timing",
+      "case": 0,
+      "threads": 2,
+      "generation_including_decode_ms": 9570,
+      "decode_ms": 7173
+    },
+    {
+      "timestamp": "2026-11-29T23:47:58.849892707Z",
+      "stage": "native_completed",
+      "case": 0,
+      "first_pcm_seconds": 1.450213,
+      "generation_seconds": 9.570038,
+      "audio_seconds": 2.296875,
+      "real_time_factor": 4.166547,
+      "threads": 2,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:48:00.600027593Z",
+      "stage": "native_first_pcm",
+      "case": 1,
+      "seconds": 1.53701
+    },
+    {
+      "timestamp": "2026-11-29T23:48:20.262453876Z",
+      "stage": "native_stage_timing",
+      "case": 1,
+      "threads": 2,
+      "generation_including_decode_ms": 19034,
+      "decode_ms": 15444
+    },
+    {
+      "timestamp": "2026-11-29T23:48:20.262458026Z",
+      "stage": "native_completed",
+      "case": 1,
+      "first_pcm_seconds": 1.53701,
+      "generation_seconds": 19.034651,
+      "audio_seconds": 3.256875,
+      "real_time_factor": 5.844452,
+      "threads": 2,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:48:20.262462116Z",
+      "stage": "native_audio_verified",
+      "threads": 2,
+      "case": 0,
+      "sha256": "2fb1aaa5bd39a1e00292fcb14b9aca12dfa448a58156c824ca5556d18c39915d",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:48:20.262467656Z",
+      "stage": "native_audio_verified",
+      "threads": 2,
+      "case": 1,
+      "sha256": "3bada3c63b58a7fc22afdb37f61a1d02ff1db2b4afaf08004abee83b4c032cf2",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:48:20.262474876Z",
+      "stage": "native_parity",
+      "tensor": "hidden",
+      "cosine": 0.995786862,
+      "relative_l2": 0.091833919
+    },
+    {
+      "timestamp": "2026-11-29T23:48:20.262477686Z",
+      "stage": "native_parity",
+      "tensor": "logits",
+      "cosine": 0.997269204,
+      "relative_l2": 0.074046659
+    },
+    {
+      "timestamp": "2026-11-29T23:48:21.174853702Z",
+      "stage": "native_first_pcm",
+      "case": 0,
+      "seconds": 0.966244
+    },
+    {
+      "timestamp": "2026-11-29T23:48:26.737550389Z",
+      "stage": "native_stage_timing",
+      "case": 0,
+      "threads": 4,
+      "generation_including_decode_ms": 6315,
+      "decode_ms": 4564
+    },
+    {
+      "timestamp": "2026-11-29T23:48:26.737557459Z",
+      "stage": "native_completed",
+      "case": 0,
+      "first_pcm_seconds": 0.966244,
+      "generation_seconds": 6.31533,
+      "audio_seconds": 2.296875,
+      "real_time_factor": 2.749531,
+      "threads": 4,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:48:27.765506365Z",
+      "stage": "native_first_pcm",
+      "case": 1,
+      "seconds": 1.036328
+    },
+    {
+      "timestamp": "2026-11-29T23:48:47.882037114Z",
+      "stage": "native_stage_timing",
+      "case": 1,
+      "threads": 4,
+      "generation_including_decode_ms": 11454,
+      "decode_ms": 9054
+    },
+    {
+      "timestamp": "2026-11-29T23:48:47.882041464Z",
+      "stage": "native_completed",
+      "case": 1,
+      "first_pcm_seconds": 1.036328,
+      "generation_seconds": 11.45461,
+      "audio_seconds": 3.256875,
+      "real_time_factor": 3.517055,
+      "threads": 4,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:48:47.882046394Z",
+      "stage": "native_audio_verified",
+      "threads": 4,
+      "case": 0,
+      "sha256": "2fb1aaa5bd39a1e00292fcb14b9aca12dfa448a58156c824ca5556d18c39915d",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:48:47.882050974Z",
+      "stage": "native_audio_verified",
+      "threads": 4,
+      "case": 1,
+      "sha256": "3bada3c63b58a7fc22afdb37f61a1d02ff1db2b4afaf08004abee83b4c032cf2",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:48:47.882061144Z",
+      "stage": "native_parity",
+      "tensor": "hidden",
+      "cosine": 0.995786862,
+      "relative_l2": 0.091833919
+    },
+    {
+      "timestamp": "2026-11-29T23:48:47.882065534Z",
+      "stage": "native_parity",
+      "tensor": "logits",
+      "cosine": 0.997269204,
+      "relative_l2": 0.074046659
+    },
+    {
+      "timestamp": "2026-11-29T23:48:47.884145157Z",
+      "stage": "native_first_pcm",
+      "case": 0,
+      "seconds": 1.57843
+    },
+    {
+      "timestamp": "2026-11-29T23:48:47.884150697Z",
+      "stage": "native_stage_timing",
+      "case": 0,
+      "threads": 8,
+      "generation_including_decode_ms": 5956,
+      "decode_ms": 3454
+    },
+    {
+      "timestamp": "2026-11-29T23:48:47.884157147Z",
+      "stage": "native_completed",
+      "case": 0,
+      "first_pcm_seconds": 1.57843,
+      "generation_seconds": 5.956675,
+      "audio_seconds": 2.296875,
+      "real_time_factor": 2.593382,
+      "threads": 8,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:48:47.884173977Z",
+      "stage": "native_first_pcm",
+      "case": 1,
+      "seconds": 0.902458
+    },
+    {
+      "timestamp": "2026-11-29T23:48:54.475005787Z",
+      "stage": "native_stage_timing",
+      "case": 1,
+      "threads": 8,
+      "generation_including_decode_ms": 8465,
+      "decode_ms": 6134
+    },
+    {
+      "timestamp": "2026-11-29T23:48:54.475020557Z",
+      "stage": "native_completed",
+      "case": 1,
+      "first_pcm_seconds": 0.902458,
+      "generation_seconds": 8.464968,
+      "audio_seconds": 3.256875,
+      "real_time_factor": 2.599107,
+      "threads": 8,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:48:54.875780988Z",
+      "stage": "native_audio_verified",
+      "threads": 8,
+      "case": 0,
+      "sha256": "2fb1aaa5bd39a1e00292fcb14b9aca12dfa448a58156c824ca5556d18c39915d",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:48:54.875789588Z",
+      "stage": "native_audio_verified",
+      "threads": 8,
+      "case": 1,
+      "sha256": "3bada3c63b58a7fc22afdb37f61a1d02ff1db2b4afaf08004abee83b4c032cf2",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:48:54.996169662Z",
+      "stage": "native_probe_complete",
+      "best_threads": 8,
+      "weighted_real_time_factor": 2.5967396803961287
+    }
+  ]
+}

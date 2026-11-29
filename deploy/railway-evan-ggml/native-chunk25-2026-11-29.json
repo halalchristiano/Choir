@@ -1,0 +1,375 @@
+{
+  "deploymentId": "894853f8-4ad4-4f07-a5e6-9989d0cee9d5",
+  "chunk_frames": 25,
+  "context_frames": 48,
+  "notes": "Fixed seed, saved Evan voice, short original prose only. Audio unreviewed. CPU allocation 8 vCPU; thread sweep 1/2/4/8.",
+  "events": [
+    {
+      "timestamp": "2026-11-29T23:50:55.707846075Z",
+      "level": "info",
+      "stage": "native_parity",
+      "tensor": "hidden",
+      "cosine": 0.995786862,
+      "relative_l2": 0.091833919
+    },
+    {
+      "timestamp": "2026-11-29T23:50:55.707849526Z",
+      "level": "info",
+      "stage": "native_parity",
+      "tensor": "logits",
+      "cosine": 0.997269204,
+      "relative_l2": 0.074046659
+    },
+    {
+      "timestamp": "2026-11-29T23:51:17.280576561Z",
+      "level": "info",
+      "stage": "native_first_pcm",
+      "case": 0,
+      "seconds": 10.473828
+    },
+    {
+      "timestamp": "2026-11-29T23:51:17.280579765Z",
+      "level": "info",
+      "stage": "native_stage_timing",
+      "case": 0,
+      "threads": 1,
+      "generation_including_decode_ms": 17333,
+      "decode_ms": 11324
+    },
+    {
+      "timestamp": "2026-11-29T23:51:17.280585986Z",
+      "level": "info",
+      "stage": "native_completed",
+      "case": 0,
+      "first_pcm_seconds": 10.473828,
+      "generation_seconds": 17.333249,
+      "audio_seconds": 2.296875,
+      "real_time_factor": 7.546448,
+      "threads": 1,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:51:24.568015423Z",
+      "level": "info",
+      "stage": "native_first_pcm",
+      "case": 1,
+      "seconds": 9.98846
+    },
+    {
+      "timestamp": "2026-11-29T23:51:44.535210833Z",
+      "level": "info",
+      "stage": "native_stage_timing",
+      "case": 1,
+      "threads": 1,
+      "generation_including_decode_ms": 21664,
+      "decode_ms": 13681
+    },
+    {
+      "timestamp": "2026-11-29T23:51:44.535215662Z",
+      "level": "info",
+      "stage": "native_completed",
+      "case": 1,
+      "first_pcm_seconds": 9.98846,
+      "generation_seconds": 21.663752,
+      "audio_seconds": 3.256875,
+      "real_time_factor": 6.651699,
+      "threads": 1,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:51:44.535218896Z",
+      "level": "info",
+      "stage": "native_audio_verified",
+      "threads": 1,
+      "case": 0,
+      "sha256": "2fb1aaa5bd39a1e00292fcb14b9aca12dfa448a58156c824ca5556d18c39915d",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:51:44.535221672Z",
+      "level": "info",
+      "stage": "native_audio_verified",
+      "threads": 1,
+      "case": 1,
+      "sha256": "6d7586c0b95814ff3efcdefe4964cb97696b1111816a65ef71bd1ecd26903aa5",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:51:44.535227583Z",
+      "level": "info",
+      "stage": "native_parity",
+      "tensor": "hidden",
+      "cosine": 0.995786862,
+      "relative_l2": 0.091833919
+    },
+    {
+      "timestamp": "2026-11-29T23:51:44.535232201Z",
+      "level": "info",
+      "stage": "native_parity",
+      "tensor": "logits",
+      "cosine": 0.997269204,
+      "relative_l2": 0.074046659
+    },
+    {
+      "timestamp": "2026-11-29T23:51:45.307213820Z",
+      "level": "info",
+      "stage": "native_first_pcm",
+      "case": 0,
+      "seconds": 5.86989
+    },
+    {
+      "timestamp": "2026-11-29T23:51:48.884617825Z",
+      "level": "info",
+      "stage": "native_stage_timing",
+      "case": 0,
+      "threads": 2,
+      "generation_including_decode_ms": 9775,
+      "decode_ms": 6185
+    },
+    {
+      "timestamp": "2026-11-29T23:51:48.884624402Z",
+      "level": "info",
+      "stage": "native_completed",
+      "case": 0,
+      "first_pcm_seconds": 5.86989,
+      "generation_seconds": 9.775462,
+      "audio_seconds": 2.296875,
+      "real_time_factor": 4.255984,
+      "threads": 2,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:51:55.028108712Z",
+      "level": "info",
+      "stage": "native_first_pcm",
+      "case": 1,
+      "seconds": 6.08533
+    },
+    {
+      "timestamp": "2026-11-29T23:52:01.609216981Z",
+      "level": "info",
+      "stage": "native_stage_timing",
+      "case": 1,
+      "threads": 2,
+      "generation_including_decode_ms": 12719,
+      "decode_ms": 7532
+    },
+    {
+      "timestamp": "2026-11-29T23:52:01.609222538Z",
+      "level": "info",
+      "stage": "native_completed",
+      "case": 1,
+      "first_pcm_seconds": 6.08533,
+      "generation_seconds": 12.719751,
+      "audio_seconds": 3.256875,
+      "real_time_factor": 3.905508,
+      "threads": 2,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:52:01.753512800Z",
+      "level": "info",
+      "stage": "native_audio_verified",
+      "threads": 2,
+      "case": 0,
+      "sha256": "2fb1aaa5bd39a1e00292fcb14b9aca12dfa448a58156c824ca5556d18c39915d",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:52:01.753518144Z",
+      "level": "info",
+      "stage": "native_audio_verified",
+      "threads": 2,
+      "case": 1,
+      "sha256": "6d7586c0b95814ff3efcdefe4964cb97696b1111816a65ef71bd1ecd26903aa5",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:52:02.920156170Z",
+      "level": "info",
+      "stage": "native_parity",
+      "tensor": "hidden",
+      "cosine": 0.995786862,
+      "relative_l2": 0.091833919
+    },
+    {
+      "timestamp": "2026-11-29T23:52:02.920162704Z",
+      "level": "info",
+      "stage": "native_parity",
+      "tensor": "logits",
+      "cosine": 0.997269204,
+      "relative_l2": 0.074046659
+    },
+    {
+      "timestamp": "2026-11-29T23:52:07.649857104Z",
+      "level": "info",
+      "stage": "native_first_pcm",
+      "case": 0,
+      "seconds": 3.326931
+    },
+    {
+      "timestamp": "2026-11-29T23:52:09.773242290Z",
+      "level": "info",
+      "stage": "native_stage_timing",
+      "case": 0,
+      "threads": 4,
+      "generation_including_decode_ms": 5446,
+      "decode_ms": 3312
+    },
+    {
+      "timestamp": "2026-11-29T23:52:09.773250659Z",
+      "level": "info",
+      "stage": "native_completed",
+      "case": 0,
+      "first_pcm_seconds": 3.326931,
+      "generation_seconds": 5.446058,
+      "audio_seconds": 2.296875,
+      "real_time_factor": 2.371073,
+      "threads": 4,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:52:12.841268289Z",
+      "level": "info",
+      "stage": "native_first_pcm",
+      "case": 1,
+      "seconds": 3.069605
+    },
+    {
+      "timestamp": "2026-11-29T23:52:16.201714026Z",
+      "level": "info",
+      "stage": "native_stage_timing",
+      "case": 1,
+      "threads": 4,
+      "generation_including_decode_ms": 6433,
+      "decode_ms": 3916
+    },
+    {
+      "timestamp": "2026-11-29T23:52:16.201717236Z",
+      "level": "info",
+      "stage": "native_completed",
+      "case": 1,
+      "first_pcm_seconds": 3.069605,
+      "generation_seconds": 6.43287,
+      "audio_seconds": 3.256875,
+      "real_time_factor": 1.975166,
+      "threads": 4,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:52:16.344401018Z",
+      "level": "info",
+      "stage": "native_audio_verified",
+      "threads": 4,
+      "case": 0,
+      "sha256": "2fb1aaa5bd39a1e00292fcb14b9aca12dfa448a58156c824ca5556d18c39915d",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:52:16.344404069Z",
+      "level": "info",
+      "stage": "native_audio_verified",
+      "threads": 4,
+      "case": 1,
+      "sha256": "6d7586c0b95814ff3efcdefe4964cb97696b1111816a65ef71bd1ecd26903aa5",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:52:17.727242513Z",
+      "level": "info",
+      "stage": "native_parity",
+      "tensor": "hidden",
+      "cosine": 0.995786862,
+      "relative_l2": 0.091833919
+    },
+    {
+      "timestamp": "2026-11-29T23:52:17.727245909Z",
+      "level": "info",
+      "stage": "native_parity",
+      "tensor": "logits",
+      "cosine": 0.997269204,
+      "relative_l2": 0.074046659
+    },
+    {
+      "timestamp": "2026-11-29T23:52:20.843377225Z",
+      "level": "info",
+      "stage": "native_first_pcm",
+      "case": 0,
+      "seconds": 1.686029
+    },
+    {
+      "timestamp": "2026-11-29T23:52:21.822859536Z",
+      "level": "info",
+      "stage": "native_completed",
+      "case": 0,
+      "first_pcm_seconds": 1.686029,
+      "generation_seconds": 2.817604,
+      "audio_seconds": 2.296875,
+      "real_time_factor": 1.226712,
+      "threads": 8,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:52:21.822899380Z",
+      "level": "info",
+      "stage": "native_stage_timing",
+      "case": 0,
+      "threads": 8,
+      "generation_including_decode_ms": 2817,
+      "decode_ms": 1786
+    },
+    {
+      "timestamp": "2026-11-29T23:52:23.382921083Z",
+      "level": "info",
+      "stage": "native_first_pcm",
+      "case": 1,
+      "seconds": 1.779659
+    },
+    {
+      "timestamp": "2026-11-29T23:52:25.334368749Z",
+      "level": "info",
+      "stage": "native_stage_timing",
+      "case": 1,
+      "threads": 8,
+      "generation_including_decode_ms": 3743,
+      "decode_ms": 2169
+    },
+    {
+      "timestamp": "2026-11-29T23:52:25.334373550Z",
+      "level": "info",
+      "stage": "native_completed",
+      "case": 1,
+      "first_pcm_seconds": 1.779659,
+      "generation_seconds": 3.743049,
+      "audio_seconds": 3.256875,
+      "real_time_factor": 1.149276,
+      "threads": 8,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:52:25.484241133Z",
+      "level": "info",
+      "stage": "native_audio_verified",
+      "threads": 8,
+      "case": 0,
+      "sha256": "2fb1aaa5bd39a1e00292fcb14b9aca12dfa448a58156c824ca5556d18c39915d",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:52:25.484244512Z",
+      "level": "info",
+      "stage": "native_audio_verified",
+      "threads": 8,
+      "case": 1,
+      "sha256": "6d7586c0b95814ff3efcdefe4964cb97696b1111816a65ef71bd1ecd26903aa5",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:52:25.879264785Z",
+      "level": "info",
+      "stage": "native_probe_complete",
+      "best_threads": 8,
+      "weighted_real_time_factor": 1.181301462975467
+    }
+  ]
+}
