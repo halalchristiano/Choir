@@ -1,0 +1,107 @@
+{
+  "deploymentId": "1a1bf98e-16d9-4b79-9b4a-81053aeebc28",
+  "chunk_frames": 25,
+  "context_frames": 48,
+  "threads": 8,
+  "text": "The morning light filled the quiet room. We opened the book and began to read together, taking our time with every sentence. Outside, the rain had stopped and the garden was still.",
+  "notes": "Same short case yielded identical WAV hash but ran much slower than prior deployment. Throughput varies; do not present best run as reliable production latency. Audio unreviewed.",
+  "events": [
+    {
+      "timestamp": "2026-11-29T23:57:16.821524139Z",
+      "level": "info",
+      "stage": "native_parity",
+      "tensor": "hidden",
+      "cosine": 0.995786862,
+      "relative_l2": 0.091833919
+    },
+    {
+      "timestamp": "2026-11-29T23:57:16.821547838Z",
+      "level": "info",
+      "stage": "native_parity",
+      "tensor": "logits",
+      "cosine": 0.997269204,
+      "relative_l2": 0.074046659
+    },
+    {
+      "timestamp": "2026-11-29T23:57:26.794323570Z",
+      "level": "info",
+      "stage": "native_first_pcm",
+      "case": 0,
+      "seconds": 7.256698
+    },
+    {
+      "timestamp": "2026-11-29T23:57:29.690874367Z",
+      "level": "info",
+      "stage": "native_stage_timing",
+      "case": 0,
+      "threads": 8,
+      "generation_including_decode_ms": 10619,
+      "decode_ms": 4648
+    },
+    {
+      "timestamp": "2026-11-29T23:57:29.690881733Z",
+      "level": "info",
+      "stage": "native_completed",
+      "case": 0,
+      "first_pcm_seconds": 7.256698,
+      "generation_seconds": 10.618815,
+      "audio_seconds": 2.296875,
+      "real_time_factor": 4.623157,
+      "threads": 8,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:57:35.083920244Z",
+      "level": "info",
+      "stage": "native_first_pcm",
+      "case": 1,
+      "seconds": 4.904567
+    },
+    {
+      "timestamp": "2026-11-29T23:58:05.003558039Z",
+      "level": "info",
+      "stage": "native_stage_timing",
+      "case": 1,
+      "threads": 8,
+      "generation_including_decode_ms": 35320,
+      "decode_ms": 21501
+    },
+    {
+      "timestamp": "2026-11-29T23:58:05.003565400Z",
+      "level": "info",
+      "stage": "native_completed",
+      "case": 1,
+      "first_pcm_seconds": 4.904567,
+      "generation_seconds": 35.320913,
+      "audio_seconds": 10.296875,
+      "real_time_factor": 3.430256,
+      "threads": 8,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:58:05.841402631Z",
+      "level": "info",
+      "stage": "native_audio_verified",
+      "threads": 8,
+      "case": 0,
+      "sha256": "2fb1aaa5bd39a1e00292fcb14b9aca12dfa448a58156c824ca5556d18c39915d",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:58:05.841410766Z",
+      "level": "info",
+      "stage": "native_audio_verified",
+      "threads": 8,
+      "case": 1,
+      "sha256": "906fd6ad9a34b95fd535102ceac06e03e23363a4619ec4047e135840c1c1e672",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:58:11.256654391Z",
+      "level": "info",
+      "stage": "native_probe_complete",
+      "best_threads": 8,
+      "weighted_real_time_factor": 3.647819593052109
+    }
+  ]
+}

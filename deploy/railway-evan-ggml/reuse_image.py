@@ -4,8 +4,8 @@ import os
 from pathlib import Path
 import subprocess
 import urllib.request
-COMMIT='fa571b2'
-CHECKS={'patch_engine.py': '709f08ed1e984135ea40abb656dc94587a22dea2cd120d0c03615a7d7b7acdec', 'benchmark.cpp': 'f80b19d07ef88c859a0f45e58fbc9f88b26f4afe2fea76aecbccbc31a2036cc7', 'run.py': '2a4d8d311518d27cd6dbf7ea2a4e55d61fc64324e65561c61f0c8ce883eeb768'}
+COMMIT='8d34377edc2d24a83d00823b80816c763bb126f8'
+CHECKS={'patch_engine.py': '709f08ed1e984135ea40abb656dc94587a22dea2cd120d0c03615a7d7b7acdec', 'benchmark.cpp': '4b349c23a8e3a1e493927ce6e3635e617b9bb5765d150bf58f5e4d781e998c9b', 'run.py': 'faf312ef8b6619f90de5aa82067e4eb683d4487b181fed9f3d93d1031e3bafca'}
 for name,expected in CHECKS.items():
     url=f'https://raw.githubusercontent.com/halalchristiano/Choir/{COMMIT}/deploy/railway-evan-ggml/{name}'
     payload=urllib.request.urlopen(url,timeout=30).read()
