@@ -37,3 +37,10 @@ not apply top-p. The streaming codec also differs from the Python incremental
 codec. Separate cache identities and listening review are required before any
 production use. Exported artifacts and numerical/sample results must be reviewed
 before treating this as a production engine.
+
+The thread-sweep patch also applies the requested CPU thread count to both
+transformer and decoder backends (the upstream pipeline parsed it but did not
+apply it), and fixes the benchmark RNG seed to 20261129. The runner compares
+1/2/4/8 threads and exports the best measured samples. The upstream license is
+preserved in `LICENSE.upstream`. No thread-sweep result should be inferred from
+the earlier initial native run, whose requested thread value was not wired.

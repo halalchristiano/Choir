@@ -46,6 +46,7 @@ int main(){
         };
         auto result=tts.synthesize_with_embedding(texts[i],speaker.data(),speaker.size(),params,callback);
         double seconds=elapsed(start),duration=double(result.audio.size())/result.sample_rate;
+        printf("{\"stage\":\"native_stage_timing\",\"case\":%d,\"threads\":%d,\"generation_including_decode_ms\":%lld,\"decode_ms\":%lld}\n",i,threads,(long long)result.t_generate_ms,(long long)result.t_decode_ms);fflush(stdout);
         if(!result.success||duration<.2||duration>=14.4){fprintf(stderr,"Native generation failed: %s\n",result.error_msg.c_str());return 8;}
         std::string path="/voice/native/sample-"+std::to_string(i)+".f32";
         FILE*f=fopen(path.c_str(),"wb");if(!f)return 9;fwrite(result.audio.data(),4,result.audio.size(),f);fclose(f);

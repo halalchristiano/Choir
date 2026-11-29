@@ -1,0 +1,91 @@
+{
+  "deploymentId": "12a62df1-475d-4c7a-b32b-ae8c75e26917",
+  "notes": "Initial native run. Requested thread count was not yet applied by upstream pipeline; upstream RNG not fixed. Both samples unreviewed.",
+  "build": [
+    {
+      "stage": "native_export",
+      "file": "qwen3-tts-0.6b-q8_0.gguf",
+      "tensors": 402,
+      "sha256": "8146fb7f2526be937c1b46efb586489e478cbc363cd8753ccc0c4b18b0146c21",
+      "max_q8_weight_error": 0.005958291701972485
+    },
+    {
+      "stage": "native_export",
+      "file": "qwen3-tts-tokenizer-f16.gguf",
+      "tensors": 255,
+      "sha256": "dbf5f4400575e8b51c6e2cfecfcb6fb0cf4d37469b97b095ee755b39676b11d1",
+      "max_q8_weight_error": 0
+    },
+    {
+      "stage": "native_export_complete"
+    }
+  ],
+  "events": [
+    {
+      "timestamp": "2026-11-29T23:33:17.919821846Z",
+      "stage": "native_parity",
+      "tensor": "hidden",
+      "cosine": 0.995786862,
+      "relative_l2": 0.091833919
+    },
+    {
+      "timestamp": "2026-11-29T23:33:17.919825876Z",
+      "stage": "native_parity",
+      "tensor": "logits",
+      "cosine": 0.997269204,
+      "relative_l2": 0.074046659
+    },
+    {
+      "timestamp": "2026-11-29T23:33:19.104447805Z",
+      "stage": "native_first_pcm",
+      "case": 0,
+      "seconds": 0.832152
+    },
+    {
+      "timestamp": "2026-11-29T23:33:23.244318726Z",
+      "stage": "native_completed",
+      "case": 0,
+      "first_pcm_seconds": 0.832152,
+      "generation_seconds": 4.946339,
+      "audio_seconds": 2.056875,
+      "real_time_factor": 2.404783,
+      "threads": 4,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:33:24.052754781Z",
+      "stage": "native_first_pcm",
+      "case": 1,
+      "seconds": 0.74179
+    },
+    {
+      "timestamp": "2026-11-29T23:33:33.278028393Z",
+      "stage": "native_completed",
+      "case": 1,
+      "first_pcm_seconds": 0.74179,
+      "generation_seconds": 9.870986,
+      "audio_seconds": 3.576875,
+      "real_time_factor": 2.759668,
+      "threads": 4,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:33:33.278032003Z",
+      "stage": "native_audio_verified",
+      "case": 0,
+      "sha256": "10616307e58a2e820668e40398b02b2cc7de193858013bbf19aafae2e7aab3ba",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:33:33.300377211Z",
+      "stage": "native_audio_verified",
+      "case": 1,
+      "sha256": "cff36afc8c5ab62dcb94c453f11562d45bd823b56571c7dd2d4f9642635dd019",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:33:33.352125498Z",
+      "stage": "native_probe_complete"
+    }
+  ]
+}
