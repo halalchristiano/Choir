@@ -47,3 +47,36 @@ transposed convolution examples must match MLX within atol=1e-5, rtol=1e-4.
 This is an experimental inference-only bridge, not a new voice or approval of
 audio quality. CPU installation uses the official PyTorch wheel index:
 https://pytorch.org/get-started/previous-versions/
+
+## Measured outcome — 2026-11-29
+
+The actual saved adapter and speaker produced non-silent, hash-verified audio
+on Railway Linux CPU. Compatibility is proven; fast commercial streaming is not.
+
+| Configuration | First PCM | Generation | Audio duration | Generation/audio |
+| --- | ---: | ---: | ---: | ---: |
+| Float32, eager quantized linear | 48.13 s | 170.78 s | 2.32 s | 73.61 |
+| Float32, dense linear | 39.17 s | 128.45 s | 2.24 s | 57.34 |
+| Float32, PyTorch convolution | 20.21 s | 51.27 s | 2.08 s | 24.65 |
+| Dense + PyTorch convolution, first text | 16.07 s | 47.85 s | 2.72 s | 17.59 |
+| Dense + PyTorch convolution, second text | 15.26 s | 64.52 s | 3.84 s | 16.80 |
+
+JSON receipts alongside this file contain profiles, hashes and deployment IDs.
+Seeds derive from each profile, so these are diagnostic runs, not controlled
+quality comparisons. Samples have not been auditioned or transcribed. Native
+half-precision runs did not yield PCM during their observation window; precision
+conversion and bypassing the compiled decoder wrapper were necessary for the
+successful tests. PyTorch convolution layout checks passed before synthesis.
+
+The isolated service had 8 vCPU / 8 GiB limits, restart NEVER and a 30-minute
+process deadline. It has been stopped after the completed combined probe. No
+production endpoint, app connection, Supabase change or TestFlight release was
+made. Private weights were uploaded only to the private build context, never Git.
+
+Cache reads measured about 0.00034 s locally inside the container; that is not
+network playback latency. The benchmark cache is ephemeral, not a production
+durable cache. Faster serving of previously generated passages is possible, but
+first-time generation is still far below real time. Do not enable this probe as
+the app's live service. A further CPU inference implementation/optimization needs
+a new measured result before production wiring; more RAM or merely raising the
+CPU quota is not evidence that latency will improve.

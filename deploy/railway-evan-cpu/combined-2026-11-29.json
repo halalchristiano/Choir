@@ -1,0 +1,137 @@
+{
+  "deploymentId": "df401559-7a6a-4ceb-a571-416a5cd021ed",
+  "notes": "Both original-prose samples completed and cache hashes verified. Audio not auditioned. No HTTP endpoint, phone playback, concurrency or commercial readiness verified.",
+  "metrics": [
+    {
+      "measurement": "CPU_USAGE",
+      "current": 0,
+      "average": 0.3886922286501377,
+      "min": 0,
+      "max": 1.7768639333333331,
+      "sampleCount": 121
+    },
+    {
+      "measurement": "MEMORY_USAGE_GB",
+      "current": 5.331443712,
+      "average": 1.583361980297521,
+      "min": 0,
+      "max": 5.331443712,
+      "sampleCount": 121
+    }
+  ],
+  "events": [
+    {
+      "timestamp": "2026-11-29T22:54:01.798694919Z",
+      "stage": "torch_convolution_verified",
+      "version": "2.9.1+cpu",
+      "threads": 8
+    },
+    {
+      "timestamp": "2026-11-29T22:54:05.817768270Z",
+      "stage": "dense_weights",
+      "layers": 249,
+      "source": "dequantized saved 8-bit weights"
+    },
+    {
+      "timestamp": "2026-11-29T22:54:06.289443413Z",
+      "stage": "loaded",
+      "seconds": 5.888859391212463,
+      "profile": {
+        "engine": "evan-linux-cpu-probe-v1",
+        "device": "cpu",
+        "execution": {
+          "disable_compile": "1",
+          "eager": "1",
+          "float32": "1",
+          "dense": "1",
+          "torch_conv": "1"
+        },
+        "adapter_sha256": "96e1746c34d634a4cc2a60a90cd91697de67aa846029af2823867480037c969b",
+        "speaker_sha256": "556c811f70bc383da932d5feede396bff2d8ceccb220b15400c2b4a4041ca67c",
+        "base_model": "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit",
+        "base_revision": "50f45ef0047cde7e84c2ef04326acb8ada2436a7",
+        "runtime": {
+          "mlx": "0.32.4",
+          "mlx-audio": "0.6.1",
+          "numpy": "2.5.4",
+          "transformers": "5.20.2",
+          "tokenizers": "0.23.3"
+        },
+        "implementation_sha256": "d1c18179a013e4b214356f659cf737458773c455e3efa644fbd1a3b0ae021071",
+        "sampling": {
+          "temperature": 0.7,
+          "top_p": 0.9,
+          "top_k": 50,
+          "repetition_penalty": 1.05,
+          "max_tokens": 900,
+          "interval": 0.64,
+          "gain": 0.85
+        }
+      }
+    },
+    {
+      "timestamp": "2026-11-29T22:54:25.893881581Z",
+      "stage": "first_pcm",
+      "text": "Welcome to the listening studio.",
+      "seconds": 16.069771829992533
+    },
+    {
+      "timestamp": "2026-11-29T22:54:54.087456434Z",
+      "stage": "completed_passage",
+      "text": "Welcome to the listening studio.",
+      "first_pcm_seconds": 16.069771829992533,
+      "generation_seconds": 47.84865187853575,
+      "audio_seconds": 2.72,
+      "real_time_factor": 17.59141613181461,
+      "review_status": "unreviewed",
+      "cache_read_seconds": 0.000347234308719635,
+      "audio_sha256": "8980e81234a5000be3d520eaf714f92e4b20937de5eb8a51721a57c5d49f5aed"
+    },
+    {
+      "timestamp": "2026-11-29T22:55:09.329628617Z",
+      "stage": "first_pcm",
+      "text": "Here is another reading, using the voice that is already loaded.",
+      "seconds": 15.255269676446915
+    },
+    {
+      "timestamp": "2026-11-29T22:55:58.674859298Z",
+      "stage": "completed_passage",
+      "text": "Here is another reading, using the voice that is already loaded.",
+      "first_pcm_seconds": 15.255269676446915,
+      "generation_seconds": 64.51733653619885,
+      "audio_seconds": 3.84,
+      "real_time_factor": 16.80138972296845,
+      "review_status": "unreviewed",
+      "cache_read_seconds": 0.0003421604633331299,
+      "audio_sha256": "83f1db4ad0e70d0426a37095ced557ae6609df9ef8502433a440142de9abb425"
+    },
+    {
+      "timestamp": "2026-11-29T22:55:58.674864368Z",
+      "stage": "probe_complete",
+      "runs": [
+        {
+          "text": "Welcome to the listening studio.",
+          "first_pcm_seconds": 16.069771829992533,
+          "generation_seconds": 47.84865187853575,
+          "audio_seconds": 2.72,
+          "real_time_factor": 17.59141613181461,
+          "review_status": "unreviewed",
+          "cache_read_seconds": 0.000347234308719635,
+          "audio_sha256": "8980e81234a5000be3d520eaf714f92e4b20937de5eb8a51721a57c5d49f5aed"
+        },
+        {
+          "text": "Here is another reading, using the voice that is already loaded.",
+          "first_pcm_seconds": 15.255269676446915,
+          "generation_seconds": 64.51733653619885,
+          "audio_seconds": 3.84,
+          "real_time_factor": 16.80138972296845,
+          "review_status": "unreviewed",
+          "cache_read_seconds": 0.0003421604633331299,
+          "audio_sha256": "83f1db4ad0e70d0426a37095ced557ae6609df9ef8502433a440142de9abb425"
+        }
+      ],
+      "total_seconds": 118.26746053621173,
+      "note": "Actual CPU synthesis; cache measurement is a disk lookup, not HTTP or audible playback. No voice-quality approval."
+    }
+  ]
+}
