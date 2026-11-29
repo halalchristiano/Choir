@@ -15,7 +15,9 @@ bash Scripts/start_evan.sh
 Open **http://127.0.0.1:8765**. Paste text or open a UTF-8 `.txt` file, then
 Listen. Pause and Stop work during generation. Short audio chunks are scheduled
 with a small initial buffer; playback does not wait for a whole chapter.
-The loaded model stays resident between requests. Cold-start time depends on
+The loaded model stays resident between requests. A short internal GPU warm-up
+finishes before the worker reports ready, so listeners do not pay first-kernel
+compilation time. Cold-start time depends on
 the drive and installed Python libraries; a slow archive HDD is not an SSD.
 
 If the Python environment lives on a slow archive drive, dependency imports
@@ -68,8 +70,14 @@ First audio means first PCM received, not a guarantee of first audible speech.
 - Completed passages are reusable across documents. Editing a sentence reuses
   unchanged sentence entries; editing inside a very long split sentence can
   change its adjacent chunk boundaries.
-- Cached audio is hash-checked. Interrupted or silent/incomplete generation
-  never becomes a reusable completed entry. Do not delete the cache to request
+- Model weight hashes are verified once and reused only while each file’s
+  resolved identity, size and modification/change timestamps are unchanged.
+  Replaced or edited files are rehashed; a corrupt hash receipt is rebuilt.
+- Cached audio is hash-checked on every read. Interrupted or silent/incomplete generation
+  never becomes a reusable completed entry. Cache writes use atomic replacement
+  without a forced disk flush per sentence, avoiding archive-drive pauses.
+  A damaged cache entry is rejected; exported WAVs retain their separate disk
+  flush. Do not delete the cache to request
   a retake: an explicitly selected take is a separate key.
 - The worker admits two waiting jobs and uses a single model owner with eight
   queued audio events per listener. Slow listeners exert backpressure rather
@@ -91,7 +99,7 @@ No running generation controller is automatically replaced or restarted.
 ## Tests
 
 ```sh
-python3 -B -m unittest discover -s Scripts -p 'test_evan_streaming.py' -v
+python3 -B -m unittest discover -s Scripts -p 'test_evan_*.py' -v
 ```
 
 Tests use explicitly fake PCM and prove protocol/cache behavior, not real voice
@@ -101,7 +109,8 @@ quality or speed. To measure the actual saved voice and byte-identical cache rep
 python3 Scripts/benchmark_evan.py --output /path/to/new-benchmark-directory
 ```
 
-The benchmark waits for readiness, then saves two WAV files and `benchmark.json`.
+The benchmark waits for readiness, then saves three WAV files and `benchmark.json`: initial text, its cache replay,
+and different text through the already loaded voice.
 Use a new output directory for each run. A first run that already hits the cache
 is not a fresh-synthesis measurement. Do not claim Speechify-level latency based
 on fixtures or a worker that has not completed model loading.

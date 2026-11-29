@@ -40,9 +40,11 @@ def main():
     readiness_wait = time.monotonic()-started
     text = 'Welcome to the listening studio. We can begin listening while the rest of the reading is being prepared.'
     rows = []
-    for name in ('first', 'cached'):
-        result = render(a.url, {'text': text}, a.output/(name+'.wav'), token)
-        rows.append(dict(result['metrics'], run=name,
+    cases = [('first', text), ('cached', text),
+             ('warm_new', 'Here is another reading, using the voice that is already loaded.')]
+    for name, reading in cases:
+        result = render(a.url, {'text': reading}, a.output/(name+'.wav'), token)
+        rows.append(dict(result['metrics'], run=name, text=reading,
                          client_first_audio_seconds=result['first_audio_seconds'],
                          client_elapsed_seconds=result['elapsed_seconds'],
                          audio_sha256=result['audio_sha256']))

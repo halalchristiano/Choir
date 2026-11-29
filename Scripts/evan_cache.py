@@ -1,7 +1,9 @@
 """Content-addressed, immutable Evan passages. No model dependency.
 
 An entry is visible only after its WAV and receipt have both been committed.
-Preview completion is NOT editorial approval. Raw PCM never belongs in Git.
+Cache writes are atomic but do not force a disk flush per passage. A damaged
+entry is rejected on read and can be regenerated. Exported recordings use the
+client's separate durable-write path. Preview completion is NOT editorial approval. Raw PCM never belongs in Git.
 """
 import hashlib
 import json
@@ -76,7 +78,6 @@ class PassageCache:
                     w.setframerate(sample_rate)
                     w.writeframes(pcm)
                 handle.flush()
-                os.fsync(handle.fileno())
             row = dict(key=key, text=text, profile=profile, take=take,
                        sample_rate=sample_rate, samples=len(pcm)//2,
                        audio_sha256=file_digest(temporary),
@@ -86,7 +87,6 @@ class PassageCache:
             with os.fdopen(fd, 'w') as handle:
                 json.dump(row, handle, ensure_ascii=False, sort_keys=True)
                 handle.flush()
-                os.fsync(handle.fileno())
             os.replace(temporary, receipt)
             return row, audio
         finally:

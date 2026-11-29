@@ -9,7 +9,7 @@
 <label for="text">Your text</label>
 <textarea id="text" maxlength="100000" placeholder="What would you like Evan to read?">Welcome. This is Evan, reading a passage as the audio is being generated. You can listen without waiting for the whole recording to finish.</textarea>
 <div class="controls"><label>Open a text file <input id="file" type="file" accept=".txt,text/plain"></label></div>
-<div class="controls"><button class="primary" id="play">Listen</button><button id="pause" disabled>Pause</button><button id="stop" disabled>Stop</button><label>Speed <select id="speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label></div>
+<div class="controls"><button class="primary" id="play">Listen</button><button id="pause" disabled>Pause</button><button id="stop" disabled>Stop</button></div>
 <progress id="progress" value="0" max="1" aria-label="Passages ready"></progress>
 <div id="status" role="status" aria-live="polite">Checking Evan’s voice…</div><div id="metrics"></div>
 <details><summary>Connection key</summary><p>Only needed when connecting over your local network. The key stays in this page.</p><input id="token" type="password" autocomplete="off" placeholder="Connection key" aria-label="Connection key"></details>
@@ -20,14 +20,14 @@ function headers(){const token=$('token').value;return {'Content-Type':'applicat
 async function health(){try{const r=await fetch('/health',{headers:headers()});const h=await r.json();$('health').textContent=h.ready?'Evan is ready':h.error||'Loading voice';if(!running)$('status').textContent=h.ready?'Ready when you are.':h.error||'Loading Evan once. Future requests reuse the loaded voice.'}catch{$('health').textContent='Connection unavailable'}}
 $('token').onchange=health;health();setInterval(health,10000);
 $('file').onchange=async()=>{const f=$('file').files[0];if(f){if(f.size>400000){$('status').textContent='Please use a text file under 400 KB.';return}const content=await f.text();if(content.length>100000){$('status').textContent='Please split this text into sections under 100,000 characters.';return}$('text').value=content}};
-function controls(on){running=on;$('play').disabled=on;$('pause').disabled=!on;$('stop').disabled=!on;$('speed').disabled=on;$('text').disabled=on;$('file').disabled=on;}
+function controls(on){running=on;$('play').disabled=on;$('pause').disabled=!on;$('stop').disabled=!on;$('text').disabled=on;$('file').disabled=on;}
 async function stop(){epoch++;if(controller)controller.abort();controller=null;if(ctx)await ctx.close().catch(()=>{});ctx=null;paused=false;$('pause').textContent='Pause';controls(false);}
 $('stop').onclick=async()=>{await stop();$('status').textContent='Stopped. Completed passages have been saved.'};
 $('pause').onclick=async()=>{if(!ctx)return;paused=!paused;await (paused?ctx.suspend():ctx.resume());$('pause').textContent=paused?'Resume':'Pause';$('status').textContent=paused?'Paused':'Listening…'};
 $('play').onclick=async()=>{
  await stop();const run=epoch;controller=new AbortController();const signal=controller.signal;
  ctx=new (window.AudioContext||window.webkitAudioContext)();const audio=ctx;await audio.resume();controls(true);$('metrics').textContent='';$('status').textContent='Waiting for Evan…';$('progress').value=0;
- let rate=24000,next=audio.currentTime,first=true,total=1,done=false,carry='',reader;const speed=Number($('speed').value);
+ let rate=24000,next=audio.currentTime,first=true,total=1,done=false,carry='',reader;const speed=1;
  const delay=ms=>new Promise(r=>setTimeout(r,ms));
  async function event(e){
   if(signal.aborted)throw new DOMException('Stopped','AbortError');

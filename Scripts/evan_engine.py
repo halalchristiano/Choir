@@ -5,6 +5,7 @@ from pathlib import Path
 import time
 
 from evan_cache import file_digest
+from evan_model_hashes import ModelHashes
 
 ADAPTER_SHA = '96e1746c34d634a4cc2a60a90cd91697de67aa846029af2823867480037c969b'
 
@@ -30,7 +31,7 @@ class EvanEngine:
         # CPU materialization avoids long Metal startup command timeouts on HDD.
         with mx.stream(mx.cpu):
             print('EVAN_STAGE loading-model', flush=True)
-            model = load_model(str(snapshot))
+            model = load_model(str(snapshot), lazy=True)
             add_lora(model, config['rank'], config['layers'])
             model.load_weights(str(run/'best.safetensors'), strict=False)
             speaker = mx.load(str(run/'speaker.safetensors'))['embedding']
@@ -49,11 +50,12 @@ class EvanEngine:
         self.model = model
         self.sample_rate = model.sample_rate
         self.load_seconds = time.monotonic() - started
+        hashes = ModelHashes(root/'evan-model-hashes.json')
         self.profile = dict(engine='evan-stream-v1', adapter_sha256=ADAPTER_SHA,
             speaker_sha256=file_digest(run/'speaker.safetensors'),
             base_model=config['base_model'], base_revision=config['base_revision'],
             # Bind the actual installed runtime and decoder, not just its label.
-            model_files={str(p.relative_to(snapshot)): file_digest(p)
+            model_files={str(p.relative_to(snapshot)): hashes.digest(p)
                          for p in sorted(snapshot.rglob('*'))
                          if p.is_file() and p.suffix in ('.safetensors', '.json')},
             runtime={p: importlib.metadata.version(p) for p in ('mlx', 'mlx-audio', 'transformers', 'tokenizers')},
@@ -61,6 +63,15 @@ class EvanEngine:
             interval=interval, temperature=0.7, top_p=0.9, top_k=50,
             repetition_penalty=1.05, max_tokens=900, sample_rate=self.sample_rate,
             pcm_gain=0.85)
+        hashes.save()
+        print('EVAN_STAGE warming-gpu', flush=True)
+        # Pay first-kernel compilation before admitting a listener. This is an
+        # incomplete internal warm-up, never a completed user recording.
+        warm = self.chunks('Evan is ready to read.', 0)
+        try:
+            next(warm)
+        finally:
+            warm.close()
         print(f'EVAN_READY model_load_seconds={self.load_seconds:.3f}', flush=True)
 
     def chunks(self, text, seed):
