@@ -13,6 +13,9 @@ def emit(stage, **values):
 
 
 def main():
+    import faulthandler
+    faulthandler.enable()
+    faulthandler.dump_traceback_later(60, repeat=True)
     started = time.monotonic()
     import mlx.core as mx
     import mlx.nn as nn
@@ -56,6 +59,7 @@ def main():
         key = identity(text, profile)
         mx.random.seed(int(key[:8],16))
         pcm = bytearray(); first = None; tokens = 0
+        emit('generating', text=text)
         tick = time.monotonic()
         with mx.stream(mx.cpu):
             generator = model.generate(text=text,voice='choirreading',lang_code='english',stream=True,
