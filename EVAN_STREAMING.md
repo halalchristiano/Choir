@@ -9,6 +9,7 @@ preview both consume the same incremental PCM protocol.
 ```sh
 export CHOIR_VOICE_ROOT=/path/to/Choir-Voice-2026-10-24
 export CHOIR_EVAN_CACHE=/path/to/persistent/evan-cache
+export CHOIR_HOT_CACHE="$HOME/Library/Application Support/Choir/EvanAudioHotCache"
 bash Scripts/start_evan.sh
 ```
 
@@ -74,11 +75,19 @@ First audio means first PCM received, not a guarantee of first audible speech.
   resolved identity, size and modification/change timestamps are unchanged.
   Replaced or edited files are rehashed; a corrupt hash receipt is rebuilt.
 - Cached audio is hash-checked on every read. Interrupted or silent/incomplete generation
-  never becomes a reusable completed entry. Cache writes use atomic replacement
-  without a forced disk flush per sentence, avoiding archive-drive pauses.
-  A damaged cache entry is rejected; exported WAVs retain their separate disk
-  flush. Do not delete the cache to request
-  a retake: an explicitly selected take is a separate key.
+  never becomes a reusable completed entry. With `CHOIR_HOT_CACHE`, completed
+  recordings are flushed to an SSD working cache before completion is reported.
+  A background worker copies them to the archive and verifies the audio hash;
+  archive writes and flushes do not block the next sentence. The SSD cache defaults
+  to 128 MiB and preserves 256 MiB of free disk space. Only verified archived
+  recordings may be evicted. Interrupted copies resume on startup; archive errors
+  appear in `/health` and the studio. If unsaved recordings fill the cache, new
+  generation stops rather than deleting them. Set `CHOIR_HOT_CACHE_MB` to change
+  the budget (16-1024 MiB). Keep this directory on an SSD, separate from the archive.
+  Without it, the service uses the archive synchronously.
+- A damaged cache entry is rejected; exported WAVs retain their separate disk
+  flush. Do not delete the cache to request a retake: an explicitly selected take
+  is a separate key.
 - The worker admits two waiting jobs and uses a single model owner with eight
   queued audio events per listener. Slow listeners exert backpressure rather
   than filling memory. Disconnect cancels at the next incremental model yield.
@@ -112,5 +121,6 @@ python3 Scripts/benchmark_evan.py --output /path/to/new-benchmark-directory
 The benchmark waits for readiness, then saves three WAV files and `benchmark.json`: initial text, its cache replay,
 and different text through the already loaded voice.
 Use a new output directory for each run. A first run that already hits the cache
-is not a fresh-synthesis measurement. Do not claim Speechify-level latency based
+is not a fresh-synthesis measurement. Use `--take 1` (or another unused take)
+to measure fresh synthesis without deleting saved recordings. Do not claim Speechify-level latency based
 on fixtures or a worker that has not completed model loading.

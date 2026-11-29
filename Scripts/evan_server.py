@@ -60,8 +60,13 @@ class Job:
 
 
 class Worker:
-    def __init__(self, factory, cache):
-        self.factory, self.cache = factory, PassageCache(cache)
+    def __init__(self, factory, cache, hot_cache=None, hot_limit=128*1024*1024):
+        self.factory = factory
+        if hot_cache:
+            from evan_tiered_cache import TieredPassageCache
+            self.cache = TieredPassageCache(cache, hot_cache, maximum=hot_limit)
+        else:
+            self.cache = PassageCache(cache)
         self.jobs = queue.Queue(maxsize=2)
         self.ready = threading.Event()
         self.error = None
@@ -210,7 +215,8 @@ def handler(worker, token):
                     return self.json_response(401, dict(error='Authentication required'))
                 self.json_response(200, dict(ready=worker.ready.is_set(),
                     active=worker.active, queued=worker.jobs.qsize(), error=worker.error,
-                    model_load_seconds=getattr(worker.engine, 'load_seconds', None)))
+                    model_load_seconds=getattr(worker.engine, 'load_seconds', None),
+                    cache=worker.cache.status() if hasattr(worker.cache, 'status') else None))
             else:
                 self.json_response(404, dict(error='Not found'))
 
@@ -279,6 +285,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--voice-root', required=True, type=Path)
     parser.add_argument('--cache', required=True, type=Path)
+    parser.add_argument('--hot-cache', type=Path)
+    parser.add_argument('--hot-cache-mb', type=int, default=128)
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--interval', type=float, default=0.64)
@@ -288,6 +296,8 @@ def main():
         parser.error('LAN access requires CHOIR_API_TOKEN with at least 24 characters')
     if not 0.24 <= args.interval <= 2:
         parser.error('Choose a streaming interval between 0.24 and 2 seconds')
+    if not 16 <= args.hot_cache_mb <= 1024:
+        parser.error('Choose a fast-cache budget between 16 and 1024 MB')
     from evan_engine import EvanEngine
     args.cache.mkdir(parents=True, exist_ok=True)
     lock = (args.cache/'worker.lock').open('a')
@@ -295,13 +305,24 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         parser.error('An Evan worker already owns this cache')
-    worker = Worker(lambda: EvanEngine(args.voice_root, args.interval), args.cache)
+    hot_lock = None
+    if args.hot_cache:
+        args.hot_cache.mkdir(parents=True, exist_ok=True)
+        hot_lock = (args.hot_cache/'worker.lock').open('a')
+        try:
+            fcntl.flock(hot_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            parser.error('An Evan worker already owns this fast cache')
+    worker = Worker(lambda: EvanEngine(args.voice_root, args.interval), args.cache,
+                    args.hot_cache, args.hot_cache_mb*1024*1024)
     server = ThreadingHTTPServer((args.host, args.port), handler(worker, token))
     print(json.dumps(dict(studio=f'http://{args.host}:{args.port}', stage='loading')), flush=True)
     try:
         server.serve_forever()
     finally:
         server.server_close()
+        if hasattr(worker.cache, 'close'):
+            worker.cache.close()
 
 
 if __name__ == '__main__':

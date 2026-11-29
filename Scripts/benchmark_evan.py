@@ -14,6 +14,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--url', default='http://127.0.0.1:8765')
     p.add_argument('--output', required=True, type=Path)
+    p.add_argument('--take', type=int, default=0)
     p.add_argument('--wait-seconds', type=int, default=1800)
     a = p.parse_args()
     a.output.mkdir(parents=True, exist_ok=True)
@@ -43,7 +44,7 @@ def main():
     cases = [('first', text), ('cached', text),
              ('warm_new', 'Here is another reading, using the voice that is already loaded.')]
     for name, reading in cases:
-        result = render(a.url, {'text': reading}, a.output/(name+'.wav'), token)
+        result = render(a.url, {'text': reading, 'take': a.take}, a.output/(name+'.wav'), token)
         rows.append(dict(result['metrics'], run=name, text=reading,
                          client_first_audio_seconds=result['first_audio_seconds'],
                          client_elapsed_seconds=result['elapsed_seconds'],
@@ -51,7 +52,7 @@ def main():
         print(json.dumps(rows[-1]), flush=True)
     if rows[0]['audio_sha256'] != rows[1]['audio_sha256']:
         raise RuntimeError('Cached replay changed the recording')
-    report = dict(real_voice=True, text=text, readiness_wait_seconds=readiness_wait,
+    report = dict(real_voice=True, text=text, take=a.take, readiness_wait_seconds=readiness_wait,
                   model_load_seconds=health['model_load_seconds'], runs=rows,
                   profile=result['profile'], review_status='unreviewed',
                   note='First PCM received, not first audible speech. No voice-quality approval implied.')

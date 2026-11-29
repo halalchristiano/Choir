@@ -9,24 +9,24 @@
 <label for="text">Your text</label>
 <textarea id="text" maxlength="100000" placeholder="What would you like Evan to read?">Welcome. This is Evan, reading a passage as the audio is being generated. You can listen without waiting for the whole recording to finish.</textarea>
 <div class="controls"><label>Open a text file <input id="file" type="file" accept=".txt,text/plain"></label></div>
-<div class="controls"><button class="primary" id="play">Listen</button><button id="pause" disabled>Pause</button><button id="stop" disabled>Stop</button></div>
+<div class="controls"><button class="primary" id="play" disabled>Listen</button><button id="pause" disabled>Pause</button><button id="stop" disabled>Stop</button></div>
 <progress id="progress" value="0" max="1" aria-label="Passages ready"></progress>
-<div id="status" role="status" aria-live="polite">Checking Evan’s voice…</div><div id="metrics"></div>
+<div id="status" role="status" aria-live="polite">Checking Evan’s voice…</div><div id="metrics"></div><div id="storage" role="status"></div>
 <details><summary>Connection key</summary><p>Only needed when connecting over your local network. The key stays in this page.</p><input id="token" type="password" autocomplete="off" placeholder="Connection key" aria-label="Connection key"></details>
 <footer>This is a listening preview. Newly generated speech has not passed the Bible recording review process. Stop cancels remaining generation; completed passages stay saved.</footer>
 <script>
-const $=id=>document.getElementById(id);let ctx=null,controller=null,paused=false,running=false,epoch=0;
+const $=id=>document.getElementById(id);let ctx=null,controller=null,paused=false,running=false,ready=false,interacted=false,epoch=0;
 function headers(){const token=$('token').value;return {'Content-Type':'application/json',...(token?{'Authorization':'Bearer '+token}:{})}}
-async function health(){try{const r=await fetch('/health',{headers:headers()});const h=await r.json();$('health').textContent=h.ready?'Evan is ready':h.error||'Loading voice';if(!running)$('status').textContent=h.ready?'Ready when you are.':h.error||'Loading Evan once. Future requests reuse the loaded voice.'}catch{$('health').textContent='Connection unavailable'}}
+async function health(){try{const r=await fetch('/health',{headers:headers()});const h=await r.json();$('storage').textContent=h.cache?.archive_error?'Recordings are saved on this Mac, but archive storage needs attention.':'';ready=Boolean(h.ready);$('play').disabled=running||!ready;$('health').textContent=h.ready?'Evan is ready':h.error||'Loading voice';if(!running&&!interacted)$('status').textContent=h.ready?'Ready when you are.':h.error||'Loading Evan once. Future requests reuse the loaded voice.'}catch{ready=false;$('play').disabled=true;$('health').textContent='Connection unavailable'}}
 $('token').onchange=health;health();setInterval(health,10000);
 $('file').onchange=async()=>{const f=$('file').files[0];if(f){if(f.size>400000){$('status').textContent='Please use a text file under 400 KB.';return}const content=await f.text();if(content.length>100000){$('status').textContent='Please split this text into sections under 100,000 characters.';return}$('text').value=content}};
-function controls(on){running=on;$('play').disabled=on;$('pause').disabled=!on;$('stop').disabled=!on;$('text').disabled=on;$('file').disabled=on;}
+function controls(on){running=on;$('play').disabled=on||!ready;$('pause').disabled=!on;$('stop').disabled=!on;$('text').disabled=on;$('file').disabled=on;}
 async function stop(){epoch++;if(controller)controller.abort();controller=null;if(ctx)await ctx.close().catch(()=>{});ctx=null;paused=false;$('pause').textContent='Pause';controls(false);}
 $('stop').onclick=async()=>{await stop();$('status').textContent='Stopped. Completed passages have been saved.'};
 $('pause').onclick=async()=>{if(!ctx)return;paused=!paused;await (paused?ctx.suspend():ctx.resume());$('pause').textContent=paused?'Resume':'Pause';$('status').textContent=paused?'Paused':'Listening…'};
 $('play').onclick=async()=>{
- await stop();const run=epoch;controller=new AbortController();const signal=controller.signal;
- ctx=new (window.AudioContext||window.webkitAudioContext)();const audio=ctx;await audio.resume();controls(true);$('metrics').textContent='';$('status').textContent='Waiting for Evan…';$('progress').value=0;
+ interacted=true;await stop();controls(true);const run=epoch;controller=new AbortController();const signal=controller.signal;
+ ctx=new (window.AudioContext||window.webkitAudioContext)();const audio=ctx;await audio.resume();$('metrics').textContent='';$('status').textContent='Waiting for Evan…';$('progress').value=0;
  let rate=24000,next=audio.currentTime,first=true,total=1,done=false,carry='',reader;const speed=1;
  const delay=ms=>new Promise(r=>setTimeout(r,ms));
  async function event(e){
@@ -38,7 +38,7 @@ $('play').onclick=async()=>{
    const raw=atob(e.pcm),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
    const view=new DataView(bytes.buffer),buffer=audio.createBuffer(1,raw.length/2,rate),channel=buffer.getChannelData(0);
    for(let i=0;i<channel.length;i++)channel[i]=view.getInt16(i*2,true)/32768;
-   if(first){next=audio.currentTime+1.5;first=false;$('status').textContent='Buffering the first audio…';}
+   if(first){next=audio.currentTime+(e.cached?0.05:0.5);first=false;$('status').textContent='Buffering the first audio…';}
    if(next<audio.currentTime){next=audio.currentTime+0.5;$('status').textContent='Buffering more audio…';}
    const source=audio.createBufferSource();source.buffer=buffer;source.playbackRate.value=speed;source.connect(audio.destination);source.start(next);next+=buffer.duration/speed;
    source.onended=()=>{source.disconnect();if(run===epoch&&!paused)$('status').textContent='Listening…'};
@@ -51,7 +51,7 @@ $('play').onclick=async()=>{
   if(!response.ok){const error=await response.json();throw Error(error.error||'Connection failed')}
   reader=response.body.getReader();const decoder=new TextDecoder();
   while(true){const chunk=await reader.read();if(chunk.done)break;carry+=decoder.decode(chunk.value,{stream:true});let newline;while((newline=carry.indexOf('\n'))>=0){const line=carry.slice(0,newline);carry=carry.slice(newline+1);if(line)await event(JSON.parse(line));}}
-  if(!done)throw Error('The stream ended early. Completed passages are saved; press Listen to resume from the cache.');
+  if(!done)throw Error('The stream ended early. Completed passages are saved; press Listen to try again using saved audio.');
   while(audio.currentTime<next){await delay(100);if(signal.aborted)throw new DOMException('Stopped','AbortError')}
   if(run===epoch){await stop();$('status').textContent='Finished. Listen again to reuse the saved audio.'}
  }catch(error){if(run===epoch){await stop();$('status').textContent=error.name==='AbortError'?'Stopped':error.message}}

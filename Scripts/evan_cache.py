@@ -1,7 +1,7 @@
 """Content-addressed, immutable Evan passages. No model dependency.
 
 An entry is visible only after its WAV and receipt have both been committed.
-Cache writes are atomic but do not force a disk flush per passage. A damaged
+Writes are atomic; callers can request file-content flushes. A damaged
 entry is rejected on read and can be regenerated. Exported recordings use the
 client's separate durable-write path. Preview completion is NOT editorial approval. Raw PCM never belongs in Git.
 """
@@ -32,7 +32,8 @@ def identity(text, profile, take=0):
 
 
 class PassageCache:
-    def __init__(self, root):
+    def __init__(self, root, durable=False):
+        self.durable = durable
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
 
@@ -55,7 +56,7 @@ class PassageCache:
                         1, 2, row['sample_rate'], row['samples']):
                     return None
             return row, audio
-        except (OSError, ValueError, KeyError, wave.Error, EOFError):
+        except (OSError, ValueError, KeyError, TypeError, wave.Error, EOFError):
             return None
 
     def put(self, key, pcm, *, text, profile, take, sample_rate, metrics):
@@ -78,6 +79,8 @@ class PassageCache:
                     w.setframerate(sample_rate)
                     w.writeframes(pcm)
                 handle.flush()
+                if self.durable:
+                    os.fsync(handle.fileno())
             row = dict(key=key, text=text, profile=profile, take=take,
                        sample_rate=sample_rate, samples=len(pcm)//2,
                        audio_sha256=file_digest(temporary),
@@ -87,6 +90,8 @@ class PassageCache:
             with os.fdopen(fd, 'w') as handle:
                 json.dump(row, handle, ensure_ascii=False, sort_keys=True)
                 handle.flush()
+                if self.durable:
+                    os.fsync(handle.fileno())
             os.replace(temporary, receipt)
             return row, audio
         finally:
