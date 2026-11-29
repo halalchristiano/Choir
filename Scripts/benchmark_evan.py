@@ -25,7 +25,9 @@ def main():
         try:
             with urllib.request.urlopen(request, timeout=10) as response:
                 health = json.load(response)
-        except (TimeoutError, urllib.error.URLError):
+        except urllib.error.HTTPError:
+            raise
+        except OSError:
             if time.monotonic()-started > a.wait_seconds:
                 raise TimeoutError('Worker did not respond before the readiness deadline')
             time.sleep(5)
