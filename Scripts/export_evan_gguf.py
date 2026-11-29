@@ -29,6 +29,15 @@ speaker=np.array(mx.load(str(ROOT/'speaker.safetensors'))['embedding'].astype(mx
 speaker.astype('<f4').tofile(OUT/'speaker.f32')
 
 
+def floating(value):
+    if isinstance(value,mx.array):return value.astype(mx.float32) if mx.issubdtype(value.dtype,mx.floating) else value
+    if isinstance(value,dict):
+        for key,child in list(value.items()):value[key]=floating(child)
+    elif isinstance(value,list):
+        for i,child in enumerate(value):value[i]=floating(child)
+    return value
+floating(model)
+
 def dequant(source):
     return mx.dequantize(source.weight,source.scales,source.get('biases'),group_size=source.group_size,
                         bits=source.bits,mode=source.mode).astype(mx.float32)
@@ -90,13 +99,6 @@ export(Qwen3TTSConverter(ROOT/'model',OUT/'qwen3-tts-0.6b-q8_0.gguf','q8_0'),
 export(Qwen3TTSTokenizerConverter(ROOT/'model/speech_tokenizer',OUT/'qwen3-tts-tokenizer-f16.gguf','f16'),
        weights(model.speech_tokenizer.decoder,'decoder'),'qwen3-tts-tokenizer',OUT/'qwen3-tts-tokenizer-f16.gguf')
 # CPU reference uses float32 parameters, matching the validated CPU baseline.
-def floating(value):
-    if isinstance(value,mx.array):return value.astype(mx.float32) if mx.issubdtype(value.dtype,mx.floating) else value
-    if isinstance(value,dict):
-        for key,child in list(value.items()):value[key]=floating(child)
-    elif isinstance(value,list):
-        for i,child in enumerate(value):value[i]=floating(child)
-    return value
 floating(model.talker)
 x=mx.array(np.random.default_rng(20261129).normal(0,.1,(1,3,1024)).astype(np.float32))
 cache=model.talker.make_cache();logits,hidden=model.talker(x,cache=cache);mx.eval(logits,hidden)
