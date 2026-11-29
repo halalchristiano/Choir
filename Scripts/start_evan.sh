@@ -5,6 +5,9 @@ voice_root="${CHOIR_VOICE_ROOT:?Set CHOIR_VOICE_ROOT to the directory containing
 cache_root="${CHOIR_EVAN_CACHE:?Set CHOIR_EVAN_CACHE to a writable audio cache directory}"
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 python_bin="${CHOIR_PYTHON:-$voice_root/venv/bin/python}"
+if [[ -n "${CHOIR_RUNTIME_OVERLAY:-}" ]]; then
+  export PYTHONPATH="$CHOIR_RUNTIME_OVERLAY${PYTHONPATH:+:$PYTHONPATH}"
+fi
 export HF_HUB_OFFLINE=1
 export TOKENIZERS_PARALLELISM=false
 exec "$python_bin" -u "$script_dir/evan_server.py" --voice-root "$voice_root" --cache "$cache_root" "$@"

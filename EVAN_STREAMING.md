@@ -18,6 +18,15 @@ with a small initial buffer; playback does not wait for a whole chapter.
 The loaded model stays resident between requests. Cold-start time depends on
 the drive and installed Python libraries; a slow archive HDD is not an SSD.
 
+If the Python environment lives on a slow archive drive, dependency imports
+can dominate cold start. An optional `CHOIR_RUNTIME_OVERLAY` directory on an
+SSD is prepended to Python's package path. Install the **same pinned version**
+of the slow dependency there with `pip install --no-deps --target`;
+this keeps the existing narration environment unchanged. Do not point it at a
+partial copy. Runtime versions are recorded in cache identities. On the test
+host, Transformers' model-discovery scan was a major archive-drive bottleneck;
+an isolated registry wheel avoids copying thousands of files from that drive.
+
 For an iPhone on the same network, set a strong `CHOIR_API_TOKEN` in the server
 environment and add `--host 0.0.0.0` to the launch command. In The One, open
 Settings → Listening → Evan live preview, enter `http://your-mac.local:8765`

@@ -56,7 +56,7 @@ class EvanEngine:
             model_files={str(p.relative_to(snapshot)): file_digest(p)
                          for p in sorted(snapshot.rglob('*'))
                          if p.is_file() and p.suffix in ('.safetensors', '.json')},
-            runtime={p: importlib.metadata.version(p) for p in ('mlx', 'mlx-audio')},
+            runtime={p: importlib.metadata.version(p) for p in ('mlx', 'mlx-audio', 'transformers', 'tokenizers')},
             implementation_sha256=file_digest(__file__),
             interval=interval, temperature=0.7, top_p=0.9, top_k=50,
             repetition_penalty=1.05, max_tokens=900, sample_rate=self.sample_rate,
