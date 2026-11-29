@@ -2,7 +2,10 @@ import base64,hashlib,json,os,subprocess,wave
 from pathlib import Path
 import numpy as np
 candidates=[]
-for threads in (1,2,4,8):
+thread_counts=tuple(int(t) for t in os.environ.get('EVAN_NATIVE_THREAD_SWEEP','1,2,4,8').split(','))
+if not thread_counts or any(t not in (1,2,4,8) for t in thread_counts):
+    raise ValueError('Thread sweep must contain only 1, 2, 4 or 8')
+for threads in thread_counts:
     env=dict(os.environ,EVAN_NATIVE_THREADS=str(threads))
     rows=[]
     process=subprocess.Popen(['/engine/build/evan-native-benchmark'],env=env,stdout=subprocess.PIPE,text=True)

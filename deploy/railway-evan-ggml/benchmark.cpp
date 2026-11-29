@@ -37,6 +37,10 @@ int main(){
     Qwen3TTS tts;if(!tts.load_models("/voice/native")){fprintf(stderr,"%s\n",tts.get_error().c_str());return 6;}
     auto speaker=read("/voice/native/speaker.f32");if(speaker.size()!=1024)return 7;
     const char*texts[]={"Welcome to the listening studio.","Here is another reading, using the voice that is already loaded."};
+    if(const char* text=getenv("EVAN_NATIVE_LONG_TEXT")){
+        if(!*text)return 10;
+        texts[1]=text;
+    }
     for(int i=0;i<2;i++){
         tts_params params;params.n_threads=threads;params.max_audio_tokens=180;params.temperature=.7f;params.top_k=50;params.top_p=1.0f;params.print_progress=false;
         auto start=Clock::now();double first=-1;
