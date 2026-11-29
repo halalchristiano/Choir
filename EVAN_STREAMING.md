@@ -77,5 +77,13 @@ python3 -B -m unittest discover -s Scripts -p 'test_evan_streaming.py' -v
 ```
 
 Tests use explicitly fake PCM and prove protocol/cache behavior, not real voice
-quality or speed. Real measurements belong in `docs/evan-streaming-benchmark.json`.
-Do not claim Speechify-level latency based on the test fixtures.
+quality or speed. To measure the actual saved voice and byte-identical cache replay:
+
+```sh
+python3 Scripts/benchmark_evan.py --output /path/to/new-benchmark-directory
+```
+
+The benchmark waits for readiness, then saves two WAV files and `benchmark.json`.
+Use a new output directory for each run. A first run that already hits the cache
+is not a fresh-synthesis measurement. Do not claim Speechify-level latency based
+on fixtures or a worker that has not completed model loading.
