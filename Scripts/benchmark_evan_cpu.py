@@ -145,12 +145,18 @@ def main():
             emit('dense_weights',layers=converted[0],source='dequantized saved 8-bit weights')
         model.eval()
         mx.eval(model.parameters())
+    if os.environ.get('EVAN_CPU_TRANSFORMER')=='1':
+        from evan_cpu_transformer import install
+        install(model,emit,threads=int(os.environ.get('EVAN_CPU_THREADS','4')),
+                int8=os.environ.get('EVAN_CPU_INT8')=='1')
     profile = dict(engine='evan-linux-cpu-probe-v1', device='cpu',
-        execution=dict(disable_compile=os.environ.get('MLX_DISABLE_COMPILE'),eager=os.environ.get('EVAN_CPU_EAGER'),float32=os.environ.get('EVAN_CPU_FLOAT32'),dense=os.environ.get('EVAN_CPU_DENSE'),torch_conv=os.environ.get('EVAN_CPU_TORCH_CONV')), adapter_sha256=expected,
+        execution=dict(disable_compile=os.environ.get('MLX_DISABLE_COMPILE'),eager=os.environ.get('EVAN_CPU_EAGER'),float32=os.environ.get('EVAN_CPU_FLOAT32'),dense=os.environ.get('EVAN_CPU_DENSE'),torch_conv=os.environ.get('EVAN_CPU_TORCH_CONV'),transformer=os.environ.get('EVAN_CPU_TRANSFORMER'),threads=os.environ.get('EVAN_CPU_THREADS'),int8=os.environ.get('EVAN_CPU_INT8')), adapter_sha256=expected,
         speaker_sha256=file_digest(root/'speaker.safetensors'), base_model=MODEL, base_revision=MODEL_REVISION,
         runtime={p:importlib.metadata.version(p) for p in ('mlx','mlx-audio','numpy','transformers','tokenizers')},
         implementation_sha256=file_digest(__file__),
-        sampling=dict(temperature=.7,top_p=.9,top_k=50,repetition_penalty=1.05,max_tokens=900,interval=.64,gain=.85))
+        transformer_sha256=file_digest(Path(__file__).with_name('evan_cpu_transformer.py')),
+        torch_version=importlib.metadata.version('torch'),
+        sampling=dict(temperature=.7,top_p=.9,top_k=50,repetition_penalty=1.05,max_tokens=900,interval=.64,gain=.85,seed=20261129))
     cache = PassageCache(root/'probe-cache', durable=True)
     emit('loaded', seconds=time.monotonic()-started, profile=profile)
     cases = ['Welcome to the listening studio.',
@@ -158,8 +164,8 @@ def main():
     runs = []
     for text in cases:
         key = identity(text, profile)
-        mx.random.seed(int(key[:8],16))
-        pcm = bytearray(); first = None; tokens = 0
+        mx.random.seed(20261129)
+        pcm = bytearray(); first = None; tokens = 0; chunks = []
         emit('generating', text=text)
         tick = time.monotonic()
         with mx.stream(mx.cpu):
@@ -178,6 +184,7 @@ def main():
                         if first is None:
                             first=time.monotonic()-tick
                             emit('first_pcm', text=text, seconds=first)
+                        chunks.append(dict(ready_seconds=time.monotonic()-tick,audio_seconds=audio.size/model.sample_rate))
                         pcm.extend(np.rint(np.clip(audio*.85,-1,1)*32767).astype('<i2').tobytes())
             finally:
                 generator.close()
@@ -186,12 +193,18 @@ def main():
         if seconds<.2 or np.sqrt(np.mean(np.frombuffer(pcm,dtype='<i2').astype(float)**2))/32768<.002:
             raise RuntimeError('Implausibly short or silent generation')
         metrics=dict(text=text,first_pcm_seconds=first,generation_seconds=elapsed,
-            audio_seconds=seconds,real_time_factor=elapsed/seconds,review_status='unreviewed')
+            audio_seconds=seconds,real_time_factor=elapsed/seconds,chunks=chunks,review_status='unreviewed')
         saved=cache.put(key,pcm,text=text,profile=profile,take=0,sample_rate=model.sample_rate,metrics=metrics)
         replay=time.monotonic();found=cache.get(key)
         assert found and found[0]['audio_sha256']==saved[0]['audio_sha256']
         metrics.update(cache_read_seconds=time.monotonic()-replay,audio_sha256=saved[0]['audio_sha256'])
         runs.append(metrics);emit('completed_passage',**metrics)
+        if os.environ.get('EVAN_CPU_EXPORT_SAMPLE')=='1':
+            import base64
+            encoded=base64.b64encode(pcm).decode('ascii')
+            for index,start in enumerate(range(0,len(encoded),16000)):
+                emit('sample_pcm',key=key,index=index,sample_rate=model.sample_rate,
+                     data=encoded[start:start+16000])
     emit('probe_complete',runs=runs,total_seconds=time.monotonic()-started,
          note='Actual CPU synthesis; cache measurement is a disk lookup, not HTTP or audible playback. No voice-quality approval.')
 

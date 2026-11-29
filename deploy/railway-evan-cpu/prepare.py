@@ -18,7 +18,7 @@ if hashlib.sha256((source/'best.safetensors').read_bytes()).hexdigest()!='96e174
     p.error('Saved Evan adapter identity mismatch')
 (out/'Scripts').mkdir(parents=True,mode=0o700)
 (out/'voice').mkdir(mode=0o700)
-for name in ('benchmark_evan_cpu.py','voice_finetune_mlx.py','evan_cache.py'):
+for name in ('benchmark_evan_cpu.py','voice_finetune_mlx.py','evan_cache.py','evan_cpu_transformer.py'):
     shutil.copyfile(repo/'Scripts'/name,out/'Scripts'/name)
 for name in ('best.safetensors','speaker.safetensors'):
     shutil.copyfile(source/name,out/'voice'/name)
