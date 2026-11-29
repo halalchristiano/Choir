@@ -10,4 +10,7 @@ if [[ -n "${CHOIR_RUNTIME_OVERLAY:-}" ]]; then
 fi
 export HF_HUB_OFFLINE=1
 export TOKENIZERS_PARALLELISM=false
+if [[ -n "${CHOIR_ISOLATED_RUNTIME:-}" ]]; then
+  exec env PYTHONPATH= "$python_bin" -S -u "$script_dir/run_evan_isolated.py" --runtime "$CHOIR_ISOLATED_RUNTIME" --voice-root "$voice_root" --cache "$cache_root" "$@"
+fi
 exec "$python_bin" -u "$script_dir/evan_server.py" --voice-root "$voice_root" --cache "$cache_root" "$@"

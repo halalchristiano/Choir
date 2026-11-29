@@ -27,6 +27,15 @@ partial copy. Runtime versions are recorded in cache identities. On the test
 host, Transformers' model-discovery scan was a major archive-drive bottleneck;
 an isolated registry wheel avoids copying thousands of files from that drive.
 
+For a dedicated MLX dependency directory with no PyTorch, set
+`CHOIR_ISOLATED_RUNTIME` instead. The launcher uses Python `-S` and the
+`run_evan_isolated.py` entry point, which refuses to start if PyTorch is visible.
+Keep the pinned dependencies and their `.dist-info` metadata in this directory;
+they can link to the original environment. Native libraries can stay at their
+original locations via symlinks, while Python source files live on the SSD.
+This avoids Transformers pulling an unused second inference framework into the
+MLX process. It does not disable or modify PyTorch in other environments.
+
 For an iPhone on the same network, set a strong `CHOIR_API_TOKEN` in the server
 environment and add `--host 0.0.0.0` to the launch command. In The One, open
 Settings → Listening → Evan live preview, enter `http://your-mac.local:8765`
