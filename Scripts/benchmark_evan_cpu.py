@@ -21,6 +21,28 @@ def main():
     import mlx.nn as nn
     import numpy as np
     mx.set_default_device(mx.cpu)
+    # Isolate native CPU kernels before evaluating the complete speech graph.
+    for dtype in (mx.float16, mx.float32):
+        emit('kernel_start', kernel='quantized_matmul', dtype=str(dtype))
+        x=mx.ones((1,1024),dtype=dtype)
+        w=mx.ones((2048,1024),dtype=dtype)
+        q,scales,biases=mx.quantize(w,group_size=64,bits=8)
+        mx.eval(mx.quantized_matmul(x,q,scales,biases,transpose=True,group_size=64,bits=8))
+        emit('kernel_passed', kernel='quantized_matmul', dtype=str(dtype))
+        emit('kernel_start', kernel='attention', dtype=str(dtype))
+        a=mx.ones((1,8,16,128),dtype=dtype)
+        mx.eval(mx.fast.scaled_dot_product_attention(a,a,a,scale=128**-.5))
+        emit('kernel_passed', kernel='attention', dtype=str(dtype))
+    if os.environ.get('EVAN_CPU_EAGER')=='1':
+        original=nn.QuantizedLinear.__call__
+        count=[0]
+        def eager(layer,x):
+            count[0]+=1
+            if count[0]<=12 or count[0]%500==0:emit('linear_start',index=count[0],shape=list(x.shape))
+            y=original(layer,x);mx.eval(y)
+            if count[0]<=12 or count[0]%500==0:emit('linear_passed',index=count[0])
+            return y
+        nn.QuantizedLinear.__call__=eager
     from mlx_audio.tts.utils import load_model
     from voice_finetune_mlx import add_lora, MODEL, MODEL_REVISION
     from evan_cache import PassageCache, identity, file_digest
@@ -31,7 +53,13 @@ def main():
         raise RuntimeError('Saved Evan adapter identity mismatch')
     emit('loading', platform=platform.platform(), cpu_count=os.cpu_count(), device=str(mx.default_device()))
     with mx.stream(mx.cpu):
-        model = load_model(str(root/'model'), lazy=True)
+        compile_fn=mx.compile
+        if os.environ.get('MLX_DISABLE_COMPILE')=='1':
+            mx.compile=lambda fun=None, **kwargs: fun if fun is not None else (lambda f:f)
+        try:
+            model = load_model(str(root/'model'), lazy=True)
+        finally:
+            mx.compile=compile_fn
         add_lora(model, rank=8, layers=12)
         model.load_weights(str(adapter), strict=False)
         speaker = mx.load(str(root/'speaker.safetensors'))['embedding']
@@ -43,9 +71,44 @@ def main():
         embedding.weight = weights
         model.config.talker_config.spk_id = {'choirreading': 3000}
         model.supported_speakers = ['choirreading']
+        if os.environ.get('EVAN_CPU_FLOAT32')=='1':
+            # Walk actual storage: compiled callable attributes are not parameter trees.
+            def convert(value):
+                if isinstance(value, mx.array):
+                    return value.astype(mx.float32) if mx.issubdtype(value.dtype,mx.floating) else value
+                if isinstance(value, dict):
+                    for key, child in list(value.items()): value[key] = convert(child)
+                elif isinstance(value, list):
+                    for index, child in enumerate(value): value[index] = convert(child)
+                elif isinstance(value, tuple):
+                    return tuple(convert(child) for child in value)
+                return value
+            convert(model)
+            emit('precision', floating_parameters='float32', quantized_weights='unchanged')
+        if os.environ.get('EVAN_CPU_DENSE')=='1':
+            converted=[0]
+            def dense(value):
+                if isinstance(value, nn.QuantizedLinear):
+                    weight=mx.dequantize(value.weight,value.scales,value.get('biases'),
+                        group_size=value.group_size,bits=value.bits,mode=value.mode).astype(mx.float32)
+                    mx.eval(weight)
+                    layer=nn.Linear.__new__(nn.Linear)
+                    nn.Module.__init__(layer)
+                    layer.weight=weight
+                    if 'bias' in value: layer.bias=value.bias.astype(mx.float32)
+                    converted[0]+=1
+                    return layer
+                if isinstance(value, dict):
+                    for key, child in list(value.items()): value[key]=dense(child)
+                elif isinstance(value, list):
+                    for index, child in enumerate(value): value[index]=dense(child)
+                return value
+            dense(model)
+            emit('dense_weights',layers=converted[0],source='dequantized saved 8-bit weights')
         model.eval()
         mx.eval(model.parameters())
-    profile = dict(engine='evan-linux-cpu-probe-v1', device='cpu', adapter_sha256=expected,
+    profile = dict(engine='evan-linux-cpu-probe-v1', device='cpu',
+        execution=dict(disable_compile=os.environ.get('MLX_DISABLE_COMPILE'),eager=os.environ.get('EVAN_CPU_EAGER'),float32=os.environ.get('EVAN_CPU_FLOAT32'),dense=os.environ.get('EVAN_CPU_DENSE')), adapter_sha256=expected,
         speaker_sha256=file_digest(root/'speaker.safetensors'), base_model=MODEL, base_revision=MODEL_REVISION,
         runtime={p:importlib.metadata.version(p) for p in ('mlx','mlx-audio','numpy','transformers','tokenizers')},
         implementation_sha256=file_digest(__file__),

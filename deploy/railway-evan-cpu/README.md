@@ -28,3 +28,15 @@ measurements. `probe_failed` reports incompatibility. The cache metric is a disk
 lookup, not network or audible latency. CPU results are distinct from the Mac
 GPU benchmark. Success here is not commercial readiness: HTTP streaming, phone
 playback, concurrency, account authorization and cost still need validation.
+
+Diagnostic switches (isolated probe only):
+
+- `MLX_DISABLE_COMPILE=1` also bypasses the decoder compilation wrapper at load.
+- `EVAN_CPU_EAGER=1` evaluates each quantized linear output to locate slow kernels.
+- `EVAN_CPU_FLOAT32=1` converts floating parameters; packed integer weights stay intact.
+- `EVAN_CPU_DENSE=1` reconstructs dense float32 linear matrices from the saved
+  quantized weights, increasing memory consumption. Use with FLOAT32.
+
+All switches are part of the cache identity. Kernel smoke tests and periodic
+stack traces distinguish loading, numerical execution and actual PCM output.
+A successful container deployment alone is not a successful synthesis test.
