@@ -1,0 +1,115 @@
+{
+  "deploymentId": "a1832075-d08f-4c1d-9871-11ab75d1df92",
+  "events": [
+    {
+      "timestamp": "2026-11-29T23:14:31.159381941Z",
+      "stage": "kernel_start",
+      "kernel": "quantized_matmul",
+      "dtype": "mlx.core.float16"
+    },
+    {
+      "timestamp": "2026-11-29T23:14:31.159385721Z",
+      "stage": "kernel_passed",
+      "kernel": "quantized_matmul",
+      "dtype": "mlx.core.float16"
+    },
+    {
+      "timestamp": "2026-11-29T23:14:31.159388551Z",
+      "stage": "kernel_start",
+      "kernel": "attention",
+      "dtype": "mlx.core.float16"
+    },
+    {
+      "timestamp": "2026-11-29T23:14:31.159391481Z",
+      "stage": "kernel_passed",
+      "kernel": "attention",
+      "dtype": "mlx.core.float16"
+    },
+    {
+      "timestamp": "2026-11-29T23:14:31.159394001Z",
+      "stage": "kernel_start",
+      "kernel": "quantized_matmul",
+      "dtype": "mlx.core.float32"
+    },
+    {
+      "timestamp": "2026-11-29T23:14:31.159396701Z",
+      "stage": "kernel_passed",
+      "kernel": "quantized_matmul",
+      "dtype": "mlx.core.float32"
+    },
+    {
+      "timestamp": "2026-11-29T23:14:31.159399621Z",
+      "stage": "kernel_start",
+      "kernel": "attention",
+      "dtype": "mlx.core.float32"
+    },
+    {
+      "timestamp": "2026-11-29T23:14:31.159402581Z",
+      "stage": "kernel_passed",
+      "kernel": "attention",
+      "dtype": "mlx.core.float32"
+    },
+    {
+      "timestamp": "2026-11-29T23:14:31.528993793Z",
+      "stage": "torch_convolution_verified",
+      "version": "2.9.1+cpu",
+      "threads": 8
+    },
+    {
+      "timestamp": "2026-11-29T23:14:31.673922260Z",
+      "stage": "loading",
+      "platform": "Linux-6.18.15+deb13-cloud-amd64-x86_64-with-glibc2.36",
+      "cpu_count": 48,
+      "device": "Device(cpu, 0)"
+    },
+    {
+      "timestamp": "2026-11-29T23:14:34.351582203Z",
+      "stage": "precision",
+      "floating_parameters": "float32",
+      "quantized_weights": "unchanged"
+    },
+    {
+      "timestamp": "2026-11-29T23:14:34.874953016Z",
+      "stage": "cpu_runtime",
+      "capability": "AVX512",
+      "quantized_engines": [
+        "qnnpack",
+        "onednn",
+        "x86",
+        "fbgemm"
+      ],
+      "threads": 1
+    },
+    {
+      "timestamp": "2026-11-29T23:14:44.443929121Z",
+      "stage": "transformer_parity_passed",
+      "model": "talker",
+      "steps": [
+        {
+          "length": 3,
+          "relative_l2": 0.00000638806614006171,
+          "cosine": 1.0000001192092896,
+          "max_abs": 0.00036525726318359375
+        },
+        {
+          "length": 1,
+          "relative_l2": 0.0000071871249929245096,
+          "cosine": 0.9999999403953552,
+          "max_abs": 0.00016927719116210938
+        },
+        {
+          "length": 1,
+          "relative_l2": 0.00001622135823708959,
+          "cosine": 1.0000001192092896,
+          "max_abs": 0.0005445480346679688
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-29T23:14:46.154628899Z",
+      "stage": "probe_failed",
+      "error_type": "RuntimeError",
+      "error": "talker int8 numerical drift too large: {'relative_l2': 0.6609643697738647, 'cosine': 0.7824905514717102}"
+    }
+  ]
+}

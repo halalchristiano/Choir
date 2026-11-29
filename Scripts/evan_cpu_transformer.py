@@ -5,6 +5,7 @@ text preparation, sampling and streaming codec orchestration. No stock model is
 substituted. Installation requires numerical prefill/decode parity first.
 """
 import gc
+import time
 import numpy as np
 import mlx.core as mx
 import mlx.nn as mn
@@ -93,9 +94,13 @@ class Transformer(nn.Module):
         self.norm = Norm(source.norm)
         # Keep only positional embedding helper, not the full original weight graph.
         self.rotary = source.rotary_emb
+        self.compute_dtype = torch.float32
+        self.elapsed_seconds = 0.0
+        self.calls = 0
 
     @torch.inference_mode()
     def run(self, inputs_embeds, position_ids=None, mask=None, cache=None, attention_mask=None):
+        tick = time.perf_counter()
         batch, length, _ = inputs_embeds.shape
         offset = cache[0].offset if cache and cache[0] is not None else 0
         if position_ids is None:
@@ -104,8 +109,8 @@ class Transformer(nn.Module):
             else:
                 position_ids = mx.broadcast_to(mx.arange(offset, offset+length)[None, :], (batch, length))
         cos, sin = self.rotary(inputs_embeds, position_ids)
-        cos, sin = tensor(cos).unsqueeze(1), tensor(sin).unsqueeze(1)
-        x = tensor(inputs_embeds)
+        cos, sin = tensor(cos).unsqueeze(1).to(self.compute_dtype), tensor(sin).unsqueeze(1).to(self.compute_dtype)
+        x = tensor(inputs_embeds).to(self.compute_dtype)
         if mask is not None:
             mask = tensor(mask)
         else:
@@ -116,15 +121,39 @@ class Transformer(nn.Module):
             if attention_mask is not None:
                 padding = (1-tensor(attention_mask)[:, None, None, :]) * -1e9
                 mask = padding if mask is None else mask+padding
+        if mask is not None: mask = mask.to(self.compute_dtype)
         for index, layer in enumerate(self.layers):
             x = layer(x, cos, sin, mask, cache[index] if cache else None)
-        return mx.array(self.norm(x).numpy()).astype(inputs_embeds.dtype)
+        result = mx.array(self.norm(x).float().numpy()).astype(inputs_embeds.dtype)
+        self.elapsed_seconds += time.perf_counter()-tick
+        self.calls += 1
+        return result
 
 
-def install(model, emit, threads=4, int8=False):
+class CPUTransformerBridge(mn.Module):
+    """Instance-scoped adapter; does not alter upstream model classes globally."""
+    def __init__(self, source, engine):
+        super().__init__()
+        for key, value in source.items():
+            if key not in ('layers', 'norm'):
+                self[key] = value
+        self.layers = [mn.Module() for _ in engine.layers]
+        self._engine = engine
+
+    def __call__(self, inputs_embeds, position_ids=None, mask=None, cache=None, attention_mask=None):
+        return self._engine.run(inputs_embeds, position_ids, mask, cache, attention_mask)
+
+    def make_cache(self):
+        from mlx_audio.lm.models.cache import KVCache
+        return [KVCache() for _ in self.layers]
+
+
+def install(model, emit, threads=4, int8=False, bf16=False, int8_code=False):
     """Port both transformer stacks; refuse installation if float32 parity fails."""
     torch.set_num_threads(threads)
     torch.set_grad_enabled(False)
+    emit('cpu_runtime',capability=torch.backends.cpu.get_cpu_capability(),
+         quantized_engines=torch.backends.quantized.supported_engines,threads=threads)
     for name, source in [('talker', model.talker.model), ('code_predictor', model.talker.code_predictor.model)]:
         engine = Transformer(source).eval()
         original = type(source).__call__
@@ -146,8 +175,14 @@ def install(model, emit, threads=4, int8=False):
                 raise RuntimeError(f'{name} CPU transformer parity failed: {errors[-1]}')
         emit('transformer_parity_passed',model=name,steps=errors)
         del reference_cache, actual_cache
-        if int8:
-            engine = torch.ao.quantization.quantize_dynamic(engine, {nn.Linear}, dtype=torch.qint8, inplace=True)
+        use_int8 = int8 or (int8_code and name=='code_predictor')
+        if use_int8 or bf16:
+            if use_int8:
+                engine = torch.ao.quantization.quantize_dynamic(engine,
+                {nn.Linear:torch.ao.quantization.per_channel_dynamic_qconfig}, dtype=torch.qint8, inplace=True)
+            else:
+                engine = engine.to(torch.bfloat16)
+                engine.compute_dtype = torch.bfloat16
             quant_cache = source.make_cache()
             quant_errors = []
             for x, reference in examples:
@@ -156,13 +191,51 @@ def install(model, emit, threads=4, int8=False):
                 cosine = float(np.sum(reference*actual)/max(np.linalg.norm(reference)*np.linalg.norm(actual),1e-9))
                 quant_errors.append(dict(relative_l2=relative,cosine=cosine))
                 if not np.isfinite(actual).all() or cosine < .98 or relative > .2:
-                    raise RuntimeError(f'{name} int8 numerical drift too large: {quant_errors[-1]}')
-            emit('int8_drift_checked',model=name,steps=quant_errors,note='Numerical screen only; listening review required')
+                    raise RuntimeError(f'{name} reduced-precision numerical drift too large: {quant_errors[-1]}')
+            emit('precision_drift_checked',model=name,int8=use_int8,bf16=bf16 and not use_int8,steps=quant_errors,note='Numerical screen only; listening review required')
             del quant_cache
-        # Bind each stack's callable with its own engine; original model remains for embeddings/config.
-        def forward(self, inputs_embeds, position_ids=None, mask=None, cache=None, attention_mask=None, _engine=engine):
-            return _engine.run(inputs_embeds, position_ids, mask, cache, attention_mask)
-        type(source).__call__ = forward
-        source.layers = [mn.Module() for _ in engine.layers]  # make_cache retains correct layer count
+        engine.elapsed_seconds=0.0;engine.calls=0
+        bridge = CPUTransformerBridge(source, engine)
+        if name == 'talker':
+            model.talker.model = bridge
+        else:
+            model.talker.code_predictor.model = bridge
         gc.collect()
-        emit('transformer_installed',model=name,layers=len(engine.layers),threads=threads,int8=int8)
+        emit('transformer_installed',model=name,layers=len(engine.layers),threads=threads,int8=use_int8,bf16=bf16 and not use_int8)
+
+
+class CPULinearBridge(mn.Module):
+    def __init__(self, source):
+        super().__init__()
+        self._linear = linear(source).eval()
+        self.elapsed_seconds = 0.0
+        self.calls = 0
+
+    @torch.inference_mode()
+    def __call__(self, x):
+        tick = time.perf_counter()
+        y = mx.array(self._linear(tensor(x)).numpy()).astype(x.dtype)
+        self.elapsed_seconds += time.perf_counter()-tick
+        self.calls += 1
+        return y
+
+
+def install_heads(model, emit):
+    sources = [('codec',model.talker.codec_head)] + [
+        (f'code_{i}',head) for i,head in enumerate(model.talker.code_predictor.lm_head)]
+    bridges = []
+    for name, source in sources:
+        bridge = CPULinearBridge(source)
+        dims = bridge._linear.weight.shape[1]
+        x = mx.array(np.random.default_rng(42).normal(0,.1,(1,2,dims)).astype(np.float32))
+        expected, actual = source(x), bridge(x)
+        mx.eval(expected,actual)
+        a,b = np.asarray(expected),np.asarray(actual)
+        relative = float(np.linalg.norm(a-b)/max(np.linalg.norm(a),1e-9))
+        if relative > .002:
+            raise RuntimeError(f'{name} output head parity failed: {relative}')
+        bridge.elapsed_seconds=0.0;bridge.calls=0
+        bridges.append(bridge)
+    model.talker.codec_head=bridges[0]
+    model.talker.code_predictor.lm_head=bridges[1:]
+    emit('output_heads_parity_passed',heads=len(bridges))

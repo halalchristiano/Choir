@@ -1,0 +1,411 @@
+{
+  "deploymentId": "200883c9-3ee2-4e83-817d-e84878eaa479",
+  "notes": "BF16 passed numerical screen; listening quality remains unreviewed.",
+  "events": [
+    {
+      "timestamp": "2026-11-29T23:17:43.850480075Z",
+      "stage": "kernel_start",
+      "kernel": "quantized_matmul",
+      "dtype": "mlx.core.float16"
+    },
+    {
+      "timestamp": "2026-11-29T23:17:43.850483715Z",
+      "stage": "kernel_passed",
+      "kernel": "quantized_matmul",
+      "dtype": "mlx.core.float16"
+    },
+    {
+      "timestamp": "2026-11-29T23:17:43.850487575Z",
+      "stage": "kernel_start",
+      "kernel": "attention",
+      "dtype": "mlx.core.float16"
+    },
+    {
+      "timestamp": "2026-11-29T23:17:43.850491545Z",
+      "stage": "kernel_passed",
+      "kernel": "attention",
+      "dtype": "mlx.core.float16"
+    },
+    {
+      "timestamp": "2026-11-29T23:17:43.850495255Z",
+      "stage": "kernel_start",
+      "kernel": "quantized_matmul",
+      "dtype": "mlx.core.float32"
+    },
+    {
+      "timestamp": "2026-11-29T23:17:43.850503235Z",
+      "stage": "kernel_passed",
+      "kernel": "quantized_matmul",
+      "dtype": "mlx.core.float32"
+    },
+    {
+      "timestamp": "2026-11-29T23:17:43.850506875Z",
+      "stage": "kernel_start",
+      "kernel": "attention",
+      "dtype": "mlx.core.float32"
+    },
+    {
+      "timestamp": "2026-11-29T23:17:43.850510755Z",
+      "stage": "kernel_passed",
+      "kernel": "attention",
+      "dtype": "mlx.core.float32"
+    },
+    {
+      "timestamp": "2026-11-29T23:17:43.850514375Z",
+      "stage": "torch_convolution_verified",
+      "version": "2.9.1+cpu",
+      "threads": 8
+    },
+    {
+      "timestamp": "2026-11-29T23:17:44.000704546Z",
+      "stage": "loading",
+      "platform": "Linux-6.18.15+deb13-cloud-amd64-x86_64-with-glibc2.36",
+      "cpu_count": 48,
+      "device": "Device(cpu, 0)"
+    },
+    {
+      "timestamp": "2026-11-29T23:17:46.645298612Z",
+      "stage": "precision",
+      "floating_parameters": "float32",
+      "quantized_weights": "unchanged"
+    },
+    {
+      "timestamp": "2026-11-29T23:17:47.251617205Z",
+      "stage": "cpu_runtime",
+      "capability": "AVX512",
+      "quantized_engines": [
+        "qnnpack",
+        "onednn",
+        "x86",
+        "fbgemm"
+      ],
+      "threads": 1
+    },
+    {
+      "timestamp": "2026-11-29T23:18:17.232005196Z",
+      "stage": "transformer_parity_passed",
+      "model": "code_predictor",
+      "steps": [
+        {
+          "length": 3,
+          "relative_l2": 0.0000062060303207545076,
+          "cosine": 1,
+          "max_abs": 0.000125885009765625
+        },
+        {
+          "length": 1,
+          "relative_l2": 0.000008234826964326203,
+          "cosine": 1,
+          "max_abs": 0.00011348724365234375
+        },
+        {
+          "length": 1,
+          "relative_l2": 0.000011588717825361528,
+          "cosine": 1,
+          "max_abs": 0.00014535244554281235
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-29T23:18:17.232013206Z",
+      "stage": "precision_drift_checked",
+      "model": "code_predictor",
+      "int8": false,
+      "bf16": true,
+      "steps": [
+        {
+          "relative_l2": 0.023886118084192276,
+          "cosine": 0.9997150897979736
+        },
+        {
+          "relative_l2": 0.04145020619034767,
+          "cosine": 0.999140739440918
+        },
+        {
+          "relative_l2": 0.03739599138498306,
+          "cosine": 0.999306321144104
+        }
+      ],
+      "note": "Numerical screen only; listening review required"
+    },
+    {
+      "timestamp": "2026-11-29T23:18:17.232018086Z",
+      "stage": "transformer_installed",
+      "model": "code_predictor",
+      "layers": 5,
+      "threads": 1,
+      "int8": false,
+      "bf16": true
+    },
+    {
+      "timestamp": "2026-11-29T23:18:17.232022216Z",
+      "stage": "loaded",
+      "seconds": 26.601886289194226,
+      "profile": {
+        "engine": "evan-linux-cpu-probe-v1",
+        "device": "cpu",
+        "execution": {
+          "disable_compile": "1",
+          "eager": "0",
+          "float32": "1",
+          "dense": "0",
+          "torch_conv": "1",
+          "transformer": "1",
+          "threads": "1",
+          "int8": "0",
+          "bf16": "1"
+        },
+        "adapter_sha256": "96e1746c34d634a4cc2a60a90cd91697de67aa846029af2823867480037c969b",
+        "speaker_sha256": "556c811f70bc383da932d5feede396bff2d8ceccb220b15400c2b4a4041ca67c",
+        "base_model": "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit",
+        "base_revision": "50f45ef0047cde7e84c2ef04326acb8ada2436a7",
+        "runtime": {
+          "mlx": "0.32.4",
+          "mlx-audio": "0.6.1",
+          "numpy": "2.5.4",
+          "transformers": "5.20.2",
+          "tokenizers": "0.23.3"
+        },
+        "implementation_sha256": "13f57e9ff8ac44ad9bf7b43afb1bb133378dfcf41c52b9f9ecb4543ff2867e03",
+        "transformer_sha256": "5f40dd8b89478b8fcf19638ddd40fc917f7a7e4f5e2ca1cd02dbec9e54e9a996",
+        "torch_version": "2.9.1+cpu",
+        "sampling": {
+          "temperature": 0.7,
+          "top_p": 0.9,
+          "top_k": 50,
+          "repetition_penalty": 1.05,
+          "max_tokens": 900,
+          "interval": 0.64,
+          "gain": 0.85,
+          "seed": 20261129
+        }
+      }
+    },
+    {
+      "timestamp": "2026-11-29T23:18:17.232057455Z",
+      "stage": "transformer_parity_passed",
+      "model": "talker",
+      "steps": [
+        {
+          "length": 3,
+          "relative_l2": 0.00000638806614006171,
+          "cosine": 1.0000001192092896,
+          "max_abs": 0.00036525726318359375
+        },
+        {
+          "length": 1,
+          "relative_l2": 0.0000071871249929245096,
+          "cosine": 0.9999999403953552,
+          "max_abs": 0.00016927719116210938
+        },
+        {
+          "length": 1,
+          "relative_l2": 0.00001622135823708959,
+          "cosine": 1.0000001192092896,
+          "max_abs": 0.0005445480346679688
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-29T23:18:17.232063925Z",
+      "stage": "precision_drift_checked",
+      "model": "talker",
+      "int8": false,
+      "bf16": true,
+      "steps": [
+        {
+          "relative_l2": 0.05359211191534996,
+          "cosine": 0.9985765218734741
+        },
+        {
+          "relative_l2": 0.054357048124074936,
+          "cosine": 0.9985445141792297
+        },
+        {
+          "relative_l2": 0.05829273536801338,
+          "cosine": 0.9983015060424805
+        }
+      ],
+      "note": "Numerical screen only; listening review required"
+    },
+    {
+      "timestamp": "2026-11-29T23:18:17.232070035Z",
+      "stage": "transformer_installed",
+      "model": "talker",
+      "layers": 28,
+      "threads": 1,
+      "int8": false,
+      "bf16": true
+    },
+    {
+      "timestamp": "2026-11-29T23:18:17.232924511Z",
+      "stage": "generating",
+      "text": "Welcome to the listening studio."
+    },
+    {
+      "timestamp": "2026-11-29T23:18:17.234631220Z",
+      "stage": "first_pcm",
+      "text": "Welcome to the listening studio.",
+      "seconds": 7.060857303440571
+    },
+    {
+      "timestamp": "2026-11-29T23:18:27.075575771Z",
+      "stage": "completed_passage",
+      "text": "Welcome to the listening studio.",
+      "first_pcm_seconds": 7.060857303440571,
+      "generation_seconds": 17.72700217179954,
+      "audio_seconds": 2.16,
+      "real_time_factor": 8.206945449907193,
+      "chunks": [
+        {
+          "ready_seconds": 7.060915341600776,
+          "audio_seconds": 0.64
+        },
+        {
+          "ready_seconds": 11.183287223801017,
+          "audio_seconds": 0.64
+        },
+        {
+          "ready_seconds": 15.608592357486486,
+          "audio_seconds": 0.64
+        },
+        {
+          "ready_seconds": 17.723575184121728,
+          "audio_seconds": 0.24
+        }
+      ],
+      "review_status": "unreviewed",
+      "cache_read_seconds": 0.0004425123333930969,
+      "audio_sha256": "2363935e0d719bda3470aa9c4a90cb46d7e24acb33a6fc6167af1f1d291bacc7"
+    },
+    {
+      "timestamp": "2026-11-29T23:18:27.479029484Z",
+      "stage": "generating",
+      "text": "Here is another reading, using the voice that is already loaded."
+    },
+    {
+      "timestamp": "2026-11-29T23:18:31.595660056Z",
+      "stage": "first_pcm",
+      "text": "Here is another reading, using the voice that is already loaded.",
+      "seconds": 4.509571220725775
+    },
+    {
+      "timestamp": "2026-11-29T23:18:55.794462271Z",
+      "stage": "completed_passage",
+      "text": "Here is another reading, using the voice that is already loaded.",
+      "first_pcm_seconds": 4.509571220725775,
+      "generation_seconds": 28.711372399702668,
+      "audio_seconds": 4.4,
+      "real_time_factor": 6.525311909023333,
+      "chunks": [
+        {
+          "ready_seconds": 4.509630808606744,
+          "audio_seconds": 0.64
+        },
+        {
+          "ready_seconds": 8.739963993430138,
+          "audio_seconds": 0.64
+        },
+        {
+          "ready_seconds": 12.914606092497706,
+          "audio_seconds": 0.64
+        },
+        {
+          "ready_seconds": 17.018756736069918,
+          "audio_seconds": 0.64
+        },
+        {
+          "ready_seconds": 20.8406055085361,
+          "audio_seconds": 0.64
+        },
+        {
+          "ready_seconds": 24.808041244745255,
+          "audio_seconds": 0.64
+        },
+        {
+          "ready_seconds": 28.708995824679732,
+          "audio_seconds": 0.56
+        }
+      ],
+      "review_status": "unreviewed",
+      "cache_read_seconds": 0.0004072040319442749,
+      "audio_sha256": "6b44a6d14a59aca3f3be8446e8e28aa137ce3c9e607f05631a4ec04be7f8df1d"
+    },
+    {
+      "timestamp": "2026-11-29T23:18:55.840026579Z",
+      "stage": "probe_complete",
+      "runs": [
+        {
+          "text": "Welcome to the listening studio.",
+          "first_pcm_seconds": 7.060857303440571,
+          "generation_seconds": 17.72700217179954,
+          "audio_seconds": 2.16,
+          "real_time_factor": 8.206945449907193,
+          "chunks": [
+            {
+              "ready_seconds": 7.060915341600776,
+              "audio_seconds": 0.64
+            },
+            {
+              "ready_seconds": 11.183287223801017,
+              "audio_seconds": 0.64
+            },
+            {
+              "ready_seconds": 15.608592357486486,
+              "audio_seconds": 0.64
+            },
+            {
+              "ready_seconds": 17.723575184121728,
+              "audio_seconds": 0.24
+            }
+          ],
+          "review_status": "unreviewed",
+          "cache_read_seconds": 0.0004425123333930969,
+          "audio_sha256": "2363935e0d719bda3470aa9c4a90cb46d7e24acb33a6fc6167af1f1d291bacc7"
+        },
+        {
+          "text": "Here is another reading, using the voice that is already loaded.",
+          "first_pcm_seconds": 4.509571220725775,
+          "generation_seconds": 28.711372399702668,
+          "audio_seconds": 4.4,
+          "real_time_factor": 6.525311909023333,
+          "chunks": [
+            {
+              "ready_seconds": 4.509630808606744,
+              "audio_seconds": 0.64
+            },
+            {
+              "ready_seconds": 8.739963993430138,
+              "audio_seconds": 0.64
+            },
+            {
+              "ready_seconds": 12.914606092497706,
+              "audio_seconds": 0.64
+            },
+            {
+              "ready_seconds": 17.018756736069918,
+              "audio_seconds": 0.64
+            },
+            {
+              "ready_seconds": 20.8406055085361,
+              "audio_seconds": 0.64
+            },
+            {
+              "ready_seconds": 24.808041244745255,
+              "audio_seconds": 0.64
+            },
+            {
+              "ready_seconds": 28.708995824679732,
+              "audio_seconds": 0.56
+            }
+          ],
+          "review_status": "unreviewed",
+          "cache_read_seconds": 0.0004072040319442749,
+          "audio_sha256": "6b44a6d14a59aca3f3be8446e8e28aa137ce3c9e607f05631a4ec04be7f8df1d"
+        }
+      ],
+      "total_seconds": 73.05151232518256,
+      "note": "Actual CPU synthesis; cache measurement is a disk lookup, not HTTP or audible playback. No voice-quality approval."
+    }
+  ]
+}

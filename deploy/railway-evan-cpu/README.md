@@ -80,3 +80,35 @@ first-time generation is still far below real time. Do not enable this probe as
 the app's live service. A further CPU inference implementation/optimization needs
 a new measured result before production wiring; more RAM or merely raising the
 CPU quota is not evidence that latency will improve.
+
+## CPU transformer port
+
+`Scripts/evan_cpu_transformer.py` ports both transformer stacks to PyTorch CPU,
+including merged Evan LoRA weights, Q/K normalization, rotary positions, grouped
+attention and per-layer KV caches. It installs instance-scoped bridges; it does
+not change upstream transformer classes globally. Text preparation, sampling
+and codec orchestration remain MLX in this experimental path.
+
+Set `EVAN_CPU_TRANSFORMER=1`, `EVAN_CPU_DENSE=0`, `EVAN_CPU_FLOAT32=1`,
+`MLX_DISABLE_COMPILE=1`, and `EVAN_CPU_TORCH_CONV=1`. `EVAN_CPU_THREADS` selects
+intra-op threads. Every install compares actual saved weights for prefill plus
+two cached decode steps against MLX before proceeding. Float32 relative L2 must
+be <= .002 and cosine >= .99999. Benchmark seed is now fixed across profiles.
+
+Optional `EVAN_CPU_BF16=1` runs the transformer in BF16; `EVAN_CPU_HEADS=1`
+ports output heads in float32; `EVAN_CPU_CONV_BF16=1` uses BF16 convolution.
+Reduced-precision transformer screens require relative L2 <= .2 and cosine >= .98;
+these broad diagnostic bounds are not listening-quality approval. Convolution
+primitive error must remain below 1% for BF16. Per-tensor and per-channel dynamic
+INT8 failed the saved model's drift screens, including code-predictor-only INT8.
+Do not use INT8 as a production default or relax the checks to force it through.
+
+The best measured Python bridge run produced first PCM in 3.69–3.71 seconds and
+ran at RTF 5.80–5.95 (still slower than playback). Both saved samples were finite,
+non-silent and hash verified. The earlier best bridge was RTF 16.8–17.6 with
+15–16 second first PCM. These are short original-prose experiments, with changed
+precision/seeds and unreviewed audio, not a controlled commercial load test.
+
+`EVAN_CPU_EXPORT_SAMPLE=1` emits PCM in private benchmark logs for local listening
+review; never enable this on a production endpoint. Native GGML work is isolated
+under `deploy/railway-evan-ggml`; neither path is wired into the iPhone app.

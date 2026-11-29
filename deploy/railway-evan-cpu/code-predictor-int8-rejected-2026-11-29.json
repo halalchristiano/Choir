@@ -1,0 +1,173 @@
+{
+  "deploymentId": "abb80ab3-8d3f-4beb-83f8-b38d33d789b5",
+  "events": [
+    {
+      "timestamp": "2026-11-29T23:22:54.224759991Z",
+      "stage": "kernel_start",
+      "kernel": "attention",
+      "dtype": "mlx.core.float32"
+    },
+    {
+      "timestamp": "2026-11-29T23:22:54.224771611Z",
+      "stage": "kernel_passed",
+      "kernel": "attention",
+      "dtype": "mlx.core.float32"
+    },
+    {
+      "timestamp": "2026-11-29T23:22:54.224837310Z",
+      "stage": "kernel_start",
+      "kernel": "quantized_matmul",
+      "dtype": "mlx.core.float16"
+    },
+    {
+      "timestamp": "2026-11-29T23:22:54.224841930Z",
+      "stage": "kernel_passed",
+      "kernel": "quantized_matmul",
+      "dtype": "mlx.core.float16"
+    },
+    {
+      "timestamp": "2026-11-29T23:22:54.224846490Z",
+      "stage": "kernel_start",
+      "kernel": "attention",
+      "dtype": "mlx.core.float16"
+    },
+    {
+      "timestamp": "2026-11-29T23:22:54.224851110Z",
+      "stage": "kernel_passed",
+      "kernel": "attention",
+      "dtype": "mlx.core.float16"
+    },
+    {
+      "timestamp": "2026-11-29T23:22:54.224857360Z",
+      "stage": "kernel_start",
+      "kernel": "quantized_matmul",
+      "dtype": "mlx.core.float32"
+    },
+    {
+      "timestamp": "2026-11-29T23:22:54.224862160Z",
+      "stage": "kernel_passed",
+      "kernel": "quantized_matmul",
+      "dtype": "mlx.core.float32"
+    },
+    {
+      "timestamp": "2026-11-29T23:22:55.358521273Z",
+      "stage": "torch_convolution_verified",
+      "version": "2.9.1+cpu",
+      "threads": 8,
+      "dtype": "torch.bfloat16",
+      "relative_l2_limit": 0.01
+    },
+    {
+      "timestamp": "2026-11-29T23:22:55.369855174Z",
+      "stage": "loading",
+      "platform": "Linux-6.18.15+deb13-cloud-amd64-x86_64-with-glibc2.36",
+      "cpu_count": 48,
+      "device": "Device(cpu, 0)"
+    },
+    {
+      "timestamp": "2026-11-29T23:22:57.899380865Z",
+      "stage": "precision",
+      "floating_parameters": "float32",
+      "quantized_weights": "unchanged"
+    },
+    {
+      "timestamp": "2026-11-29T23:22:58.430276845Z",
+      "stage": "cpu_runtime",
+      "capability": "AVX512",
+      "quantized_engines": [
+        "qnnpack",
+        "onednn",
+        "x86",
+        "fbgemm"
+      ],
+      "threads": 1
+    },
+    {
+      "timestamp": "2026-11-29T23:23:18.427908414Z",
+      "stage": "transformer_parity_passed",
+      "model": "talker",
+      "steps": [
+        {
+          "length": 3,
+          "relative_l2": 0.00000638806614006171,
+          "cosine": 1.0000001192092896,
+          "max_abs": 0.00036525726318359375
+        },
+        {
+          "length": 1,
+          "relative_l2": 0.0000071871249929245096,
+          "cosine": 0.9999999403953552,
+          "max_abs": 0.00016927719116210938
+        },
+        {
+          "length": 1,
+          "relative_l2": 0.00001622135823708959,
+          "cosine": 1.0000001192092896,
+          "max_abs": 0.0005445480346679688
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-29T23:23:18.427915974Z",
+      "stage": "precision_drift_checked",
+      "model": "talker",
+      "int8": false,
+      "bf16": true,
+      "steps": [
+        {
+          "relative_l2": 0.05359211191534996,
+          "cosine": 0.9985765218734741
+        },
+        {
+          "relative_l2": 0.054357048124074936,
+          "cosine": 0.9985445141792297
+        },
+        {
+          "relative_l2": 0.05829273536801338,
+          "cosine": 0.9983015060424805
+        }
+      ],
+      "note": "Numerical screen only; listening review required"
+    },
+    {
+      "timestamp": "2026-11-29T23:23:18.427919914Z",
+      "stage": "transformer_installed",
+      "model": "talker",
+      "layers": 28,
+      "threads": 1,
+      "int8": false,
+      "bf16": true
+    },
+    {
+      "timestamp": "2026-11-29T23:23:18.427923874Z",
+      "stage": "transformer_parity_passed",
+      "model": "code_predictor",
+      "steps": [
+        {
+          "length": 3,
+          "relative_l2": 0.0000062060303207545076,
+          "cosine": 1,
+          "max_abs": 0.000125885009765625
+        },
+        {
+          "length": 1,
+          "relative_l2": 0.000008234826964326203,
+          "cosine": 1,
+          "max_abs": 0.00011348724365234375
+        },
+        {
+          "length": 1,
+          "relative_l2": 0.000011588717825361528,
+          "cosine": 1,
+          "max_abs": 0.00014535244554281235
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-11-29T23:23:18.427927474Z",
+      "stage": "probe_failed",
+      "error_type": "RuntimeError",
+      "error": "code_predictor reduced-precision numerical drift too large: {'relative_l2': 0.615493893623352, 'cosine': 0.8110548853874207}"
+    }
+  ]
+}

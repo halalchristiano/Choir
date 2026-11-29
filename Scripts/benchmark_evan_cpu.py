@@ -49,6 +49,7 @@ def main():
         torch.set_num_threads(8)
         torch.set_num_interop_threads(1)
         torch.set_grad_enabled(False)
+        conv_dtype=torch.bfloat16 if os.environ.get('EVAN_CPU_CONV_BF16')=='1' else torch.float32
         originals={nn.Conv1d:nn.Conv1d.__call__,nn.ConvTranspose1d:nn.ConvTranspose1d.__call__}
         tensors={}
         def torch_conv(layer,x):
@@ -57,16 +58,16 @@ def main():
                 axes=(2,0,1) if transpose else (0,2,1)
                 weight=torch.from_numpy(np.array(layer.weight.astype(mx.float32))).permute(*axes).contiguous()
                 bias=torch.from_numpy(np.array(layer.bias.astype(mx.float32))) if 'bias' in layer else None
-                tensors[id(layer)]=(layer,weight,bias)
+                tensors[id(layer)]=(layer,weight.to(conv_dtype),bias.to(conv_dtype) if bias is not None else None)
             _,weight,bias=tensors[id(layer)]
-            inp=torch.from_numpy(np.array(x.astype(mx.float32))).permute(0,2,1).contiguous()
+            inp=torch.from_numpy(np.array(x.astype(mx.float32))).permute(0,2,1).contiguous().to(conv_dtype)
             if transpose:
                 out=F.conv_transpose1d(inp,weight,bias,stride=layer.stride,padding=layer.padding,
                     output_padding=layer.output_padding,dilation=layer.dilation)
             else:
                 out=F.conv1d(inp,weight,bias,stride=layer.stride,padding=layer.padding,
                     dilation=layer.dilation,groups=layer.groups)
-            return mx.array(out.permute(0,2,1).contiguous().numpy()).astype(x.dtype)
+            return mx.array(out.permute(0,2,1).contiguous().float().numpy()).astype(x.dtype)
         # Verify layouts, bias, grouping, dilation and transpose against native MLX.
         for layer in (nn.Conv1d(4,6,3,padding=2,dilation=2),
                       nn.Conv1d(4,4,3,groups=4,stride=2),
@@ -75,12 +76,14 @@ def main():
             expected_audio=originals[type(layer)](layer,x)
             actual_audio=torch_conv(layer,x)
             mx.eval(expected_audio,actual_audio)
-            if not mx.allclose(expected_audio,actual_audio,atol=1e-5,rtol=1e-4).item():
+            relative=float(mx.linalg.norm(expected_audio-actual_audio)/mx.maximum(mx.linalg.norm(expected_audio),1e-9))
+            tolerance=.01 if conv_dtype==torch.bfloat16 else 1e-5
+            if relative>tolerance:
                 raise RuntimeError('CPU convolution layout equivalence failed')
         tensors.clear()
         nn.Conv1d.__call__=torch_conv
         nn.ConvTranspose1d.__call__=torch_conv
-        emit('torch_convolution_verified',version=torch.__version__,threads=torch.get_num_threads())
+        emit('torch_convolution_verified',version=torch.__version__,threads=torch.get_num_threads(),dtype=str(conv_dtype),relative_l2_limit=tolerance)
     from mlx_audio.tts.utils import load_model
     from voice_finetune_mlx import add_lora, MODEL, MODEL_REVISION
     from evan_cache import PassageCache, identity, file_digest
@@ -148,15 +151,26 @@ def main():
     if os.environ.get('EVAN_CPU_TRANSFORMER')=='1':
         from evan_cpu_transformer import install
         install(model,emit,threads=int(os.environ.get('EVAN_CPU_THREADS','4')),
-                int8=os.environ.get('EVAN_CPU_INT8')=='1')
+                int8=os.environ.get('EVAN_CPU_INT8')=='1',bf16=os.environ.get('EVAN_CPU_BF16')=='1',int8_code=os.environ.get('EVAN_CPU_INT8_CODE')=='1')
+    if os.environ.get('EVAN_CPU_HEADS')=='1':
+        from evan_cpu_transformer import install_heads
+        install_heads(model,emit)
     profile = dict(engine='evan-linux-cpu-probe-v1', device='cpu',
-        execution=dict(disable_compile=os.environ.get('MLX_DISABLE_COMPILE'),eager=os.environ.get('EVAN_CPU_EAGER'),float32=os.environ.get('EVAN_CPU_FLOAT32'),dense=os.environ.get('EVAN_CPU_DENSE'),torch_conv=os.environ.get('EVAN_CPU_TORCH_CONV'),transformer=os.environ.get('EVAN_CPU_TRANSFORMER'),threads=os.environ.get('EVAN_CPU_THREADS'),int8=os.environ.get('EVAN_CPU_INT8')), adapter_sha256=expected,
+        execution=dict(disable_compile=os.environ.get('MLX_DISABLE_COMPILE'),eager=os.environ.get('EVAN_CPU_EAGER'),float32=os.environ.get('EVAN_CPU_FLOAT32'),dense=os.environ.get('EVAN_CPU_DENSE'),torch_conv=os.environ.get('EVAN_CPU_TORCH_CONV'),transformer=os.environ.get('EVAN_CPU_TRANSFORMER'),threads=os.environ.get('EVAN_CPU_THREADS'),int8=os.environ.get('EVAN_CPU_INT8'),bf16=os.environ.get('EVAN_CPU_BF16'),heads=os.environ.get('EVAN_CPU_HEADS'),conv_bf16=os.environ.get('EVAN_CPU_CONV_BF16'),int8_code=os.environ.get('EVAN_CPU_INT8_CODE')), adapter_sha256=expected,
         speaker_sha256=file_digest(root/'speaker.safetensors'), base_model=MODEL, base_revision=MODEL_REVISION,
         runtime={p:importlib.metadata.version(p) for p in ('mlx','mlx-audio','numpy','transformers','tokenizers')},
         implementation_sha256=file_digest(__file__),
         transformer_sha256=file_digest(Path(__file__).with_name('evan_cpu_transformer.py')),
         torch_version=importlib.metadata.version('torch'),
         sampling=dict(temperature=.7,top_p=.9,top_k=50,repetition_penalty=1.05,max_tokens=900,interval=.64,gain=.85,seed=20261129))
+    decoder=model.speech_tokenizer.decoder
+    decode_step=decoder.streaming_step
+    def measured_decode(codes):
+        tick=time.monotonic()
+        result=decode_step(codes);mx.eval(result)
+        emit('decoder_timing',seconds=time.monotonic()-tick)
+        return result
+    decoder.streaming_step=measured_decode
     cache = PassageCache(root/'probe-cache', durable=True)
     emit('loaded', seconds=time.monotonic()-started, profile=profile)
     cases = ['Welcome to the listening studio.',
@@ -205,6 +219,9 @@ def main():
             for index,start in enumerate(range(0,len(encoded),16000)):
                 emit('sample_pcm',key=key,index=index,sample_rate=model.sample_rate,
                      data=encoded[start:start+16000])
+    if os.environ.get('EVAN_CPU_TRANSFORMER')=='1':
+        for name, stack in [('talker',model.talker.model),('code_predictor',model.talker.code_predictor.model)]:
+            emit('transformer_timing',model=name,seconds=stack._engine.elapsed_seconds,calls=stack._engine.calls)
     emit('probe_complete',runs=runs,total_seconds=time.monotonic()-started,
          note='Actual CPU synthesis; cache measurement is a disk lookup, not HTTP or audible playback. No voice-quality approval.')
 
