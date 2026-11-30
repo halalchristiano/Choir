@@ -1,5 +1,60 @@
 # Evan native CPU experiment
 
+## November 30: retained decoder state and shared caching
+
+The current probe uses `patch_stateful.py`: it keeps all eight pre-transformer
+K/V histories, processes each new codec frame once, and retains projected
+latents for a 12-frame convolution warmup. A new utterance resets the state;
+noncontiguous windows and sequences beyond 4096 frames fail explicitly. This
+path is for saved-embedding synthesis, not ICL/reference-prefix delivery.
+
+The old 48-frame window was not a sufficient fidelity reference for the longer
+Evan sample. Against a full-utterance decode of **identical speech codes**, its
+waveform SNR was 15.54 dB. Retained state achieved 67.84 dB and peak error .00112.
+The 40 dB / .02 quality gate was not relaxed. The first comparison against the
+old streaming window correctly stopped; the independent full-context reference
+then identified the old window's lost history as the source of the discrepancy.
+This is native-decoder fidelity validation, not a human listening approval or
+proof of parity with every original Python decoder operation.
+
+Two paired repeats with 25-frame chunks reduced median long-passage RTF from
+1.455 to 1.075 (1.35x throughput). First PCM was around 1.7 seconds. Timings
+exclude model loading, cache upload and network/client playback. All complete
+takes were persisted and retrieved through the shared cache; see
+[SHARED_CACHE.md](SHARED_CACHE.md). Native inference benchmarks deliberately
+measure uncached generation, while the normal worker reuses cache hits.
+
+The final 50-frame paired run generated 10.296875 seconds of audio in 9.828–10.020
+seconds, with first PCM at 3.454–3.690 seconds. Median RTF fell from 1.331 to
+0.964 (1.381x throughput, 27.6% less generation time). Both repeats passed the
+unchanged full-reference gate: 69.29 dB SNR, .000814 peak error, identical speech
+codes. Fresh shared-cache reads for this take took .290–.334 seconds. The receipt
+is `stateful-full-reference50-2026-11-30.json`; 50 frames is the probe default
+for throughput, while 25 frames provides earlier first audio.
+
+These are two repeats of one short original passage on an isolated 8-vCPU
+Railway service, not a sustained/concurrent production capacity test. The test
+service was stopped afterward. The native worker is not yet connected to the
+iPhone app or its account gateway; no TestFlight build was made. All samples
+remain unreviewed. Shared caching increases reuse, not voice-model training.
+
+`compare_reference.py` runs full-utterance, legacy-window and retained-state
+variants, verifies speech-code hashes, compares waveforms and repeats twice.
+Each subprocess is bounded to 120 seconds and the outer run to 30 minutes.
+It requires `EVAN_SHARED_CACHE_URL` and `EVAN_SHARED_CACHE_TOKEN` before generating
+anything. The Dockerfile now defaults to this caching probe; the older `run.py`
+is retained only to reproduce historical results.
+
+OpenBLAS variants were measured and rejected: both passed waveform checks but
+were slower. Their optional patches and receipts remain for reproducibility.
+The retained-state path uses the original portable CPU backend.
+
+`reuse_stateful.py` pins and hashes the exact source used inside the verified
+private model image. The fresh Docker build path applies the same patches, but
+this pass's live tests reused that image rather than re-exporting the model.
+
+## Earlier baseline work
+
 Uses [predict-woo/qwen3-tts.cpp](https://github.com/predict-woo/qwen3-tts.cpp)
 at immutable commit `134251fbf573036f4aebb0a2283a4fbfe7c31633`, including its pinned
 GGML submodule. The upstream MIT license remains in the private build image.

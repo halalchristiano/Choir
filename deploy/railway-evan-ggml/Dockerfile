@@ -12,9 +12,11 @@ RUN git clone https://github.com/predict-woo/qwen3-tts.cpp.git /engine && cd /en
 RUN pip install --no-cache-dir gguf==0.19.0
 COPY native/ /native/
 RUN python /native/patch_engine.py
+RUN python /native/patch_stateful.py
 RUN cmake -S /engine/ggml -B /engine/ggml/build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_METAL=OFF -DGGML_CUDA=OFF && cmake --build /engine/ggml/build -j4
 RUN cmake -S /engine -B /engine/build -DCMAKE_BUILD_TYPE=Release -DQWEN3_TTS_COREML=OFF && cmake --build /engine/build --target evan-native-benchmark -j4
 COPY Scripts/ /app/
-ENV HF_HUB_OFFLINE=1 MLX_DISABLE_COMPILE=1 QWEN3_TTS_BACKEND=cpu QWEN3_TTS_STREAM_CHUNK_FRAMES=8
+ENV HF_HUB_OFFLINE=1 MLX_DISABLE_COMPILE=1 QWEN3_TTS_BACKEND=cpu QWEN3_TTS_STREAM_CHUNK_FRAMES=50 PYTHONPATH=/app
+ENV EVAN_NATIVE_LONG_TEXT="The morning light filled the quiet room. We opened the book and began to read together, taking our time with every sentence. Outside, the rain had stopped and the garden was still."
 RUN python -u /app/export_evan_gguf.py
-CMD ["timeout", "--signal=TERM", "--kill-after=10s", "1800", "python", "-u", "/native/run.py"]
+CMD ["timeout", "--signal=TERM", "--kill-after=10s", "1800", "python", "-u", "/native/compare_reference.py"]
