@@ -24,6 +24,24 @@ s=s.replace(needle,needle+'''
     }
 ''')
 p.write_text(s)
+# GGML's convolution puts F16 weights on the RHS; BLAS only accepts an F32
+# RHS. Widen the already-rounded weights (lossless) while retaining the same
+# F16 im2col activation rounding and layout as the reference convolution.
+p=root/'src/audio_tokenizer_decoder.cpp';s=p.read_text()
+needle='static struct ggml_tensor * conv_transpose_1d'
+assert s.count(needle)==1
+helper='''static struct ggml_tensor * evan_conv_1d(struct ggml_context * ctx,
+    struct ggml_tensor * w, struct ggml_tensor * x, int stride, int padding, int dilation) {
+    if (get_env_i32("EVAN_DECODER_BLAS_CONV", 0) == 1 && w->type == GGML_TYPE_F16)
+        w = ggml_cast(ctx, w, GGML_TYPE_F32);
+    return ggml_conv_1d(ctx, w, x, stride, padding, dilation);
+}
+
+'''
+# Replace existing decoder call sites, then insert the wrapper (no recursion).
+s=s.replace('ggml_conv_1d(', 'evan_conv_1d(')
+s=s.replace(needle,helper+needle)
+p.write_text(s)
 p=root/'CMakeLists.txt';s=p.read_text()
 p.write_text(s+'''
 target_link_directories(audio_tokenizer_decoder PUBLIC ${GGML_BUILD_DIR}/src/ggml-blas)

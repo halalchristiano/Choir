@@ -15,8 +15,9 @@ source={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in
 models={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in Path('/voice/native').glob('*.gguf')}
 models['speaker.f32']=hashlib.sha256(Path('/voice/native/speaker.f32').read_bytes()).hexdigest()
 for repetition in range(2):
-    for mode in ('baseline','blas'):
-        env=dict(os.environ,EVAN_NATIVE_THREADS='8',EVAN_DECODER_BLAS=str(int(mode=='blas')))
+    for mode in ('baseline','blas','blas_conv'):
+        env=dict(os.environ,EVAN_NATIVE_THREADS='8',EVAN_DECODER_BLAS=str(int(mode!='baseline')),
+                 EVAN_DECODER_BLAS_CONV=str(int(mode=='blas_conv')))
         process=subprocess.Popen(['/engine/build/evan-native-benchmark'],env=env,stdout=subprocess.PIPE,text=True)
         rows=[]
         for line in process.stdout:
@@ -55,6 +56,6 @@ for repetition in range(2):
                     snr_db=float(snr),peak_error=peak)),flush=True)
                 if snr<40 or peak>.02:raise RuntimeError('Decoder quality gate failed')
 summary={mode:float(np.median([r['real_time_factor'] for r in timings if r['mode']==mode and r['case']==1]))
-         for mode in ('baseline','blas')}
+         for mode in ('baseline','blas','blas_conv')}
 print(json.dumps(dict(stage='paired_probe_complete',long_passage_median_rtf=summary,
-    speedup=summary['baseline']/summary['blas'])),flush=True)
+    speedup={mode:summary['baseline']/summary[mode] for mode in ('blas','blas_conv')})),flush=True)

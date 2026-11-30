@@ -14,7 +14,7 @@ subprocess.run(['git','-C','/engine','restore','--source=134251fbf573036f4aebb0a
 subprocess.run(['python','/native/patch_engine.py'],check=True)
 subprocess.run(['python','/native/patch_cpu_blas.py'],check=True)
 subprocess.run(['apt-get','update','-qq'],check=True)
-subprocess.run(['apt-get','install','-y','--no-install-recommends','libopenblas-dev'],check=True)
+subprocess.run(['apt-get','install','-y','--no-install-recommends','libopenblas-dev=0.3.21+ds-4','pkg-config'],check=True)
 subprocess.run(['cmake','-S','/engine/ggml','-B','/engine/ggml/build',
     '-DCMAKE_BUILD_TYPE=Release','-DGGML_NATIVE=OFF','-DGGML_METAL=OFF','-DGGML_CUDA=OFF',
     '-DGGML_BLAS=ON','-DGGML_BLAS_VENDOR=OpenBLAS','-DGGML_BUILD_TESTS=OFF','-DGGML_BUILD_EXAMPLES=OFF'],check=True)
