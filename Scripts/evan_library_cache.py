@@ -7,6 +7,7 @@ remove that copy. Nothing here publishes or approves a recording.
 """
 import ctypes
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,14 @@ import tempfile
 import wave
 
 from evan_cache import file_digest, identity
+
+
+def default_library():
+    configured = os.environ.get('CHOIR_EVAN_LIBRARY')
+    if configured is not None:
+        return configured or None
+    installed = Path('/Volumes/UnitarianArchive/Evan-Audio-Library')
+    return str(installed) if installed.is_dir() else None
 
 
 class LibraryCacheError(RuntimeError):
@@ -93,6 +102,75 @@ class LibraryPassageCache:
         except (TypeError, ValueError):
             raise LibraryCacheError('Invalid private library receipt') from None
         return validate(key, row, path, sha)
+
+    def enqueue_legacy(self, row, source):
+        """Preserve a completed legacy take without inventing a modern cache key."""
+        if not isinstance(row, dict):
+            raise LibraryCacheError('Legacy recording requires original metadata')
+        expected = row.get('audio_sha256')
+        self.check_key(expected)
+        source = Path(source)
+        if file_digest(source) != expected:
+            raise LibraryCacheError('Legacy audio differs from its original receipt')
+        try:
+            with wave.open(str(source), 'rb') as w:
+                if w.getnchannels() != 1 or w.getsampwidth() != 2 or w.getnframes() <= 0:
+                    raise ValueError()
+                if row.get('sample_rate', w.getframerate()) != w.getframerate():
+                    raise ValueError()
+                remaining = w.getnframes()*2
+                while remaining:
+                    block = w.readframes(min(65536, remaining//2))
+                    if not block:
+                        raise ValueError()
+                    remaining -= len(block)
+        except (OSError, ValueError, wave.Error, EOFError):
+            raise LibraryCacheError('Legacy WAV failed integrity validation') from None
+        # Hash metadata separately so identical audio with distinct provenance is
+        # retained as separate source receipts instead of overwriting either one.
+        encoded = json.dumps(row, ensure_ascii=False, sort_keys=True).encode('utf-8')
+        metadata_hash = hashlib.sha256(encoded).hexdigest()
+        directory = self.incoming/'legacy'/expected
+        directory.mkdir(parents=True, exist_ok=True)
+        audio = directory/(metadata_hash+'.wav')
+        receipt = directory/(metadata_hash+'.json')
+        with (self.incoming/'queue.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if receipt.exists():
+                if receipt.read_bytes() != encoded or not audio.exists() or file_digest(audio) != expected:
+                    raise LibraryCacheError('Existing legacy queue entry needs inspection')
+                return
+            if audio.exists() and file_digest(audio) != expected:
+                raise LibraryCacheError('Incomplete legacy queue audio conflicts with its receipt')
+            temporary = None
+            try:
+                fd, temporary = tempfile.mkstemp(dir=directory, suffix='.wav.tmp')
+                os.close(fd)
+                os.unlink(temporary)
+                try:
+                    clone = ctypes.CDLL(None, use_errno=True).clonefile
+                    clone.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]
+                    if clone(os.fsencode(source), os.fsencode(temporary), 0) != 0:
+                        raise OSError(ctypes.get_errno(), 'clonefile failed')
+                except (AttributeError, OSError):
+                    shutil.copyfile(source, temporary)
+                if file_digest(temporary) != expected:
+                    raise LibraryCacheError('Legacy queue copy failed checksum verification')
+                with open(temporary, 'rb') as dest:
+                    os.fsync(dest.fileno())
+                os.replace(temporary, audio)
+                fd, temporary = tempfile.mkstemp(dir=directory, suffix='.json.tmp')
+                with os.fdopen(fd, 'wb') as dest:
+                    dest.write(encoded)
+                    dest.flush()
+                    os.fsync(dest.fileno())
+                os.replace(temporary, receipt)
+                flush_directory(directory)
+                flush_directory(directory.parent)
+                flush_directory(self.incoming)
+            finally:
+                if temporary and os.path.exists(temporary):
+                    os.unlink(temporary)
 
     def enqueue(self, found):
         row, source = found

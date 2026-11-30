@@ -169,3 +169,30 @@ cross-volume/other-platform sources use a normal independent copy. Hash/WAV
 validation and flushes still run, so no latency improvement is claimed without
 measurement. This optional path prioritizes retaining completed recordings and
 does not replace the existing fast SSD/background-archive configuration.
+
+### Legacy Bible batches and this installation's default
+
+Both the streaming CLI and `Scripts/synthesize_bible_audio.py` now select
+`/Volumes/UnitarianArchive/Evan-Audio-Library` automatically **only when that
+existing directory is present**, unless `CHOIR_EVAN_LIBRARY` is explicitly set.
+An explicit `--library` overrides the default. An empty environment value
+(`CHOIR_EVAN_LIBRARY=''`) disables automatic selection. No absent archive mount
+or installation directory is created by default discovery.
+
+The legacy batch synthesizer archives a take after its original metadata is
+written, and also archives verified existing outputs it skips during a resumed
+batch. It calls `enqueue_legacy(metadata, audio_path)`: audio SHA-256 must match
+its original receipt, WAV data must be complete, and all original metadata
+fields are retained. Staging lives under
+`incoming/legacy/<audio_sha256>/<metadata_sha256>.wav` with matching `.json`.
+Different provenance for identical PCM remains distinct; no modern `key`,
+`profile` or review status is manufactured. The library importer classifies
+these historical takes and handles any eligible word-indexing work separately.
+
+This hook does not change synthesis math or authorize another generation.
+Frozen repair runners and saved inference queues pin source hashes/copies:
+**do not rewrite their identities or swap in this updated script to bypass a
+pinned receipt or attempt ledger**. Their existing outputs can be imported
+read-only; enabling hooks in a future authorized runner is a separate source
+change. In particular, a queue prepared against an earlier script correctly
+refuses to match this changed script hash.

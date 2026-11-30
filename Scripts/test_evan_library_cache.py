@@ -102,5 +102,93 @@ class LibraryTests(unittest.TestCase):
         self.assertIsNone(self.library.get(self.key))
 
 
+class LegacyQueueTests(unittest.TestCase):
+    def test_original_metadata_and_distinct_provenance_survive_without_modern_identity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            library = LibraryPassageCache(root/'library')
+            profile = {'fixture': True}
+            key = identity('An old take.', profile)
+            row, source = PassageCache(root/'source').put(key, struct.pack('<h', 1000)*7200,
+                text='An old take.', profile=profile, take=0, sample_rate=24000, metrics={})
+            legacy = dict(text='An old take.', generation_text='An old take.',
+                audio_sha256=row['audio_sha256'], mode='fine_tuned', seed=42,
+                sample_rate=24000, review_status='unreviewed', original_extra={'kept': True})
+            library.enqueue_legacy(legacy, source)
+            library.enqueue_legacy(legacy, source)
+            receipts = list((library.incoming/'legacy').rglob('*.json'))
+            self.assertEqual(len(receipts), 1)
+            self.assertEqual(json.loads(receipts[0].read_text()), legacy)
+            self.assertNotIn('key', json.loads(receipts[0].read_text()))
+            self.assertNotIn('profile', json.loads(receipts[0].read_text()))
+            alternative = dict(legacy, source='another provenance')
+            library.enqueue_legacy(alternative, source)
+            self.assertEqual(len(list((library.incoming/'legacy').rglob('*.json'))), 2)
+            shutil.rmtree(root/'source')
+            self.assertEqual(receipts[0].with_suffix('.wav').stat().st_size, 14444)
+            self.assertIsNone(library.get(key))
+
+    def test_legacy_mismatch_cannot_queue(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            library = LibraryPassageCache(root/'library')
+            path = root/'wrong.wav'; path.write_bytes(b'wrong')
+            with self.assertRaises(LibraryCacheError):
+                library.enqueue_legacy({'audio_sha256':'0'*64}, path)
+            self.assertEqual(list(library.incoming.rglob('*.json')), [])
+
+    def test_batch_existing_take_hook_archives_without_model_loading(self):
+        # Execute the real CLI function with only its dependency-free preparation
+        # helpers. A completed-only job must return before any inference call.
+        import argparse
+        import ast
+        import hashlib
+        import os
+        import sys
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        source = Path(__file__).with_name('synthesize_bible_audio.py').read_text()
+        tree = ast.parse(source)
+        functions = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ('sha','main')]
+        namespace = dict(argparse=argparse, hashlib=hashlib, json=json, os=os, Path=Path,
+                         ADAPTER_SHA='fixture-adapter', mx=SimpleNamespace(set_cache_limit=lambda _: None),
+                         words=lambda text: text.split())
+        exec(compile(ast.Module(body=functions, type_ignores=[]), '<batch-cli>', 'exec'), namespace)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            passages = root/'gospels-v1/chapters/mark-1/passages'
+            passages.mkdir(parents=True)
+            (root/'gospels-v1/source.json').write_text(json.dumps({'chapters':[
+                {'book':'Mark','chapter':1,'id':'mark-1','chunks':[{'index':1,'text':'Existing take.'}]}]}))
+            key = identity('Existing take.', {'fixture': True})
+            row, audio = PassageCache(root/'fixture').put(key, struct.pack('<h',1000)*7200,
+                text='Existing take.', profile={'fixture':True}, take=0, sample_rate=24000, metrics={})
+            target = passages/'001.wav'; shutil.copyfile(audio,target)
+            legacy = dict(text='Existing take.', audio_sha256=row['audio_sha256'], sample_rate=24000,
+                signature=hashlib.sha256(b'fixture-adapter\nExisting take.').hexdigest())
+            target.with_suffix('.json').write_text(json.dumps(legacy))
+            with patch.object(sys,'argv',['batch',str(root),'--library',str(root/'library')]):
+                namespace['main']()
+            receipts=list((root/'library/incoming/legacy').rglob('*.json'))
+            self.assertEqual(len(receipts),1)
+            self.assertEqual(json.loads(receipts[0].read_text()),legacy)
+
+
+class LibraryDefaultTests(unittest.TestCase):
+    def test_only_existing_installation_is_selected_without_configuration(self):
+        import os
+        from unittest.mock import patch
+        from evan_library_cache import default_library
+        with patch.dict(os.environ, {}, clear=True):
+            with patch.object(Path, 'is_dir', return_value=False):
+                self.assertIsNone(default_library())
+            with patch.object(Path, 'is_dir', return_value=True):
+                self.assertEqual(default_library(), '/Volumes/UnitarianArchive/Evan-Audio-Library')
+        with patch.dict(os.environ, {'CHOIR_EVAN_LIBRARY': '/explicit/library'}):
+            self.assertEqual(default_library(), '/explicit/library')
+        with patch.dict(os.environ, {'CHOIR_EVAN_LIBRARY': ''}):
+            self.assertIsNone(default_library())
+
+
 if __name__ == '__main__':
     unittest.main()

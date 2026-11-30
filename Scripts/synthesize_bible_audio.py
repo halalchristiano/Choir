@@ -36,9 +36,12 @@ def write_json(path, data):
 
 
 def main():
+    from evan_library_cache import default_library
     p = argparse.ArgumentParser()
     p.add_argument('root', type=Path)
     p.add_argument('--batch-size', type=int, default=4)
+    p.add_argument('--library', type=Path, default=default_library(),
+                   help='Durably archive completed and reused legacy takes in the private library')
     p.add_argument('--continuous', action='store_true',
                    help='Refill completed inference slots from a saved queue; keep the same bounded batch size.')
     p.add_argument('--retained-cache', action='store_true',
@@ -58,6 +61,10 @@ def main():
     p.add_argument('--cache-limit-mb', type=int, default=512,
                    help='Bound unused MLX buffers so long batches do not pressure system swap.')
     args = p.parse_args()
+    library = None
+    if args.library:
+        from evan_library_cache import LibraryPassageCache
+        library = LibraryPassageCache(args.library)
     assert args.batch_size >= 1
     assert not args.retained_cache or args.continuous
     assert .25 <= args.minimum_audio_seconds <= 1.
@@ -108,6 +115,8 @@ def main():
                     old=json.loads(metadata_path.read_text())
                     if old['signature']!=signature or old['audio_sha256']!=sha(audio_path):
                         raise RuntimeError('Existing passage differs: '+identity)
+                    if library:
+                        library.enqueue_legacy(old, audio_path)
                     continue
                 jobs.append(job)
     if args.limit:
@@ -210,6 +219,8 @@ def main():
                     inference_retained_cache=args.retained_cache,
                     inference_runtime=queue['runtime'],inference_scripts=queue['inference_scripts'])
             write_json(path.with_suffix('.json'),metadata)
+            if library:
+                library.enqueue_legacy(metadata, path)
             completed+=1
             audio_seconds+=metadata['seconds']
             progress=dict(completed_this_run=completed,queued_this_run=len(jobs),

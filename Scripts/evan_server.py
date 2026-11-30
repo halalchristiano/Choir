@@ -294,11 +294,12 @@ def handler(worker, token):
 
 
 def main():
+    from evan_library_cache import default_library
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--voice-root', required=True, type=Path)
     parser.add_argument('--cache', required=True, type=Path)
     parser.add_argument('--hot-cache', type=Path)
-    parser.add_argument('--library', type=Path, default=os.environ.get('CHOIR_EVAN_LIBRARY'),
+    parser.add_argument('--library', type=Path, default=default_library(),
                         help='Private historical audio library; exact compatible takes only')
     parser.add_argument('--hot-cache-mb', type=int, default=128)
     parser.add_argument('--host', default='127.0.0.1')
