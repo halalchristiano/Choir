@@ -2,7 +2,8 @@
 
 One object contains WAV + receipt, so an interrupted upload cannot expose half
 an entry. Only a server-owned public-text catalog may use this cache. Private
-prompts must use their existing account-scoped cache instead.
+prompts must remain outside this shared catalog. End-user account authorization
+belongs in the application gateway, not this internal worker cache.
 """
 import base64
 import io
