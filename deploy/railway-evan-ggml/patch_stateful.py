@@ -8,6 +8,25 @@ s=s.replace(needle,'''    int stream_phase_ = 0, stream_past_ = 0, stream_trim_ 
 '''+needle)
 s=s.replace('struct ggml_tensor * positions);','struct ggml_tensor * positions, int layer_index);')
 p.write_text(s)
+# Diagnostic speech-code receipts prove all decoder variants receive identical
+# generated codes. Files stay in the private test image, never in Git/logs.
+p=root/'src/qwen3_tts.cpp';s=p.read_text()
+needle='        // flush the tail';assert s.count(needle)==1
+s=s.replace(needle,'''
+        if (const char * path=getenv("EVAN_PROBE_CODES_PATH")) {
+            FILE * f=fopen(path,"wb");
+            if (!f) { result.error_msg="Cannot save probe codes";return result; }
+            size_t n=fwrite(speech_codes.data(),sizeof(int32_t),speech_codes.size(),f);fclose(f);
+            if (n!=speech_codes.size()) { result.error_msg="Incomplete probe codes";return result; }
+        }
+'''+needle)
+p.write_text(s)
+p=Path('/native/benchmark.cpp');s=p.read_text()
+needle='        auto start=Clock::now();double first=-1;';assert s.count(needle)==1
+s=s.replace(needle,'''        std::string code_path="/voice/native/sample-"+std::to_string(i)+".codes";
+        setenv("EVAN_PROBE_CODES_PATH",code_path.c_str(),1);
+'''+needle)
+p.write_text(s)
 p=root/'src/audio_tokenizer_decoder.cpp';s=p.read_text()
 needle='struct ggml_tensor * positions) {';assert s.count(needle)==1
 s=s.replace(needle,'struct ggml_tensor * positions, int layer_index) {')
