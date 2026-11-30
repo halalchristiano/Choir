@@ -126,3 +126,38 @@ to measure fresh synthesis without deleting saved recordings. Do not claim Speec
 on fixtures or a worker that has not completed model loading.
 
 Recorded real-voice results and limits: [validation](docs/evan/VALIDATION.md).
+
+## Private historical library
+
+Set `CHOIR_EVAN_LIBRARY=/Volumes/UnitarianArchive/Evan-Audio-Library` before
+`Scripts/start_evan.sh`, or pass `--library` to the worker. This is optional and
+separate from the shared public-text cloud cache. The worker checks its normal
+cache first, then the library's explicitly compatible passage table. A library
+hit must match the exact canonical text/profile/take key, original receipt,
+recording SHA-256 and mono 16-bit WAV dimensions. No historical profile is
+invented, no word clips are substituted, and an unclassified/ambiguous historical
+take is not eligible. Corrupt eligible records fail explicitly instead of
+silently generating another take. Older archive-only databases remain usable
+archives but yield no synthesis hits.
+
+After completed generation or an ordinary cache hit, the worker durably copies
+the WAV plus canonical JSON receipt into `library/incoming/<prefix>/<key>.*`
+before reporting passage completion. This is an independent copy, so hot-cache
+eviction cannot remove it. The queue serializes writers, detects conflicting
+PCM for the same identity and survives restarts. A failure to enqueue is an
+explicit request error; the original completed passage remains in its existing
+cache, allowing the next request to retry archival without another inference.
+The incoming queue is not a fallback around library compatibility revocations.
+
+The separate library importer in The One must scan `incoming` to preserve/index
+those entries and populate compatible passages. It owns the historical archive,
+word alignment and any conflict classification. This worker does not import The
+One modules, modify the library database, run transcription or publish audio.
+Enabling this option alone does not start the importer or a model server.
+
+Library SQLite contract: `compatible_passages(key PRIMARY KEY, hash, receipt)`
+joins `recordings(hash PRIMARY KEY, object_path, bytes, seconds)`. Receipt is the
+original schema-1-identity `PassageCache` JSON, with full original profile/take
+and `review_status="unreviewed"`. Objects must reside under `library/objects`.
+Only the importer may declare a historical entry compatible; deleting a
+compatible row immediately revokes library lookup eligibility.

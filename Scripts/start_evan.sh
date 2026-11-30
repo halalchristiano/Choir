@@ -11,6 +11,9 @@ fi
 if [[ -n "${CHOIR_HOT_CACHE:-}" ]]; then
   set -- --hot-cache "$CHOIR_HOT_CACHE" --hot-cache-mb "${CHOIR_HOT_CACHE_MB:-128}" "$@"
 fi
+if [[ -n "${CHOIR_EVAN_LIBRARY:-}" ]]; then
+  set -- --library "$CHOIR_EVAN_LIBRARY" "$@"
+fi
 set -- --voice-root "$voice_root" --cache "$cache_root" "$@"
 export HF_HUB_OFFLINE=1
 export TOKENIZERS_PARALLELISM=false

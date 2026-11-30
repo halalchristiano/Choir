@@ -61,8 +61,9 @@ class Job:
 
 class Worker:
     def __init__(self, factory, cache, hot_cache=None, hot_limit=128*1024*1024,
-                 shared_cache=None, shared_texts=frozenset()):
+                 shared_cache=None, shared_texts=frozenset(), library=None):
         self.factory = factory
+        self.library = library
         self.shared_cache, self.shared_texts = shared_cache, frozenset(shared_texts)
         if hot_cache:
             from evan_tiered_cache import TieredPassageCache
@@ -118,6 +119,10 @@ class Worker:
             key = identity(text, self.engine.profile, job.take)
             cache = self.shared_cache if self.shared_cache and text in self.shared_texts else self.cache
             found = cache.get(key)
+            library_hit = False
+            if found is None and self.library:
+                found = self.library.get(key)
+                library_hit = found is not None
             cache_hit = found is not None
             elapsed = time.monotonic()
             pcm = bytearray()
@@ -164,6 +169,8 @@ class Worker:
             if not found:
                 found = cache.put(key, pcm, text=text, profile=self.engine.profile,
                     take=job.take, sample_rate=rate, metrics=metrics)
+            if self.library and not library_hit:
+                self.library.enqueue(found)
             row, _ = found
             job.emit(dict(type='segment', index=index, key=key, cached=cache_hit,
                           text=text, audio_sha256=row['audio_sha256'],
@@ -291,6 +298,8 @@ def main():
     parser.add_argument('--voice-root', required=True, type=Path)
     parser.add_argument('--cache', required=True, type=Path)
     parser.add_argument('--hot-cache', type=Path)
+    parser.add_argument('--library', type=Path, default=os.environ.get('CHOIR_EVAN_LIBRARY'),
+                        help='Private historical audio library; exact compatible takes only')
     parser.add_argument('--hot-cache-mb', type=int, default=128)
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8765)
@@ -327,8 +336,12 @@ def main():
         shared = SharedPassageCache(args.cache/'shared-v1', GatewayObjects(
             os.environ.get('EVAN_SHARED_CACHE_URL', ''),
             os.environ.get('EVAN_SHARED_CACHE_TOKEN', '')))
+    library = None
+    if args.library:
+        from evan_library_cache import LibraryPassageCache
+        library = LibraryPassageCache(args.library)
     worker = Worker(lambda: EvanEngine(args.voice_root, args.interval), args.cache,
-                    args.hot_cache, args.hot_cache_mb*1024*1024, shared, shared_texts)
+                    args.hot_cache, args.hot_cache_mb*1024*1024, shared, shared_texts, library)
     server = ThreadingHTTPServer((args.host, args.port), handler(worker, token))
     print(json.dumps(dict(studio=f'http://{args.host}:{args.port}', stage='loading')), flush=True)
     try:

@@ -1,0 +1,136 @@
+"""Exact-identity bridge to the private historical audio library.
+
+No model dependency and no legacy-profile inference. Only explicitly compatible
+canonical passage receipts are eligible for reuse. New takes are durably copied
+to incoming/ for the separate library importer; source-cache eviction cannot
+remove that copy. Nothing here publishes or approves a recording.
+"""
+import fcntl
+import json
+import os
+from pathlib import Path
+import shutil
+import sqlite3
+import tempfile
+import wave
+
+from evan_cache import file_digest, identity
+
+
+class LibraryCacheError(RuntimeError):
+    pass
+
+
+def validate(key, row, path, expected_hash=None):
+    try:
+        if (not isinstance(row, dict) or row.get('schema', 1) != 1
+                or row['key'] != key or row['review_status'] != 'unreviewed'
+                or not isinstance(row['text'], str) or not row['text'].strip()
+                or not isinstance(row['profile'], dict) or not row['profile']
+                or type(row['take']) is not int or row['take'] < 0
+                or type(row['sample_rate']) is not int or not 8000 <= row['sample_rate'] <= 96000
+                or type(row['samples']) is not int or row['samples'] <= 0
+                or identity(row['text'], row['profile'], row['take']) != key
+                or (expected_hash is not None and row['audio_sha256'] != expected_hash)
+                or file_digest(path) != row['audio_sha256']):
+            raise ValueError()
+        with wave.open(str(path), 'rb') as w:
+            if (w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()) != (
+                    1, 2, row['sample_rate'], row['samples']):
+                raise ValueError()
+            remaining = row['samples']*2
+            while remaining:
+                block = w.readframes(min(65536, remaining//2))
+                if not block:
+                    raise ValueError()
+                remaining -= len(block)
+        return row, Path(path)
+    except (OSError, ValueError, KeyError, TypeError, wave.Error, EOFError):
+        raise LibraryCacheError('Library recording failed identity or audio validation') from None
+
+
+def flush_directory(path):
+    descriptor = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+class LibraryPassageCache:
+    def __init__(self, root):
+        self.root = Path(root).resolve()
+        self.incoming = self.root/'incoming'
+        self.incoming.mkdir(parents=True, exist_ok=True)
+
+    @staticmethod
+    def check_key(key):
+        if not isinstance(key, str) or len(key) != 64 or any(c not in '0123456789abcdef' for c in key):
+            raise ValueError('Invalid cache key')
+
+    def get(self, key):
+        self.check_key(key)
+        database = self.root/'library.sqlite3'
+        if not database.exists():
+            return None
+        try:
+            with sqlite3.connect(database.as_uri()+'?mode=ro', uri=True, timeout=10) as db:
+                result = db.execute('SELECT c.hash,c.receipt,r.object_path FROM compatible_passages c '
+                    'JOIN recordings r ON r.hash=c.hash WHERE c.key=?', (key,)).fetchone()
+        except sqlite3.OperationalError as exc:
+            if 'no such table' in str(exc):
+                return None  # Older archive-only libraries have no eligible receipts.
+            raise LibraryCacheError('Private audio library is unavailable') from None
+        if result is None:
+            return None
+        sha, receipt, path = result
+        try:
+            path = Path(path).resolve()
+            if not path.is_relative_to(self.root/'objects'):
+                raise ValueError()
+            row = json.loads(receipt)
+        except (TypeError, ValueError):
+            raise LibraryCacheError('Invalid private library receipt') from None
+        return validate(key, row, path, sha)
+
+    def enqueue(self, found):
+        row, source = found
+        key = row['key']
+        self.check_key(key)
+        validate(key, row, source)
+        # One independent incoming copy per exact take. The importer scans this
+        # directory; it must retain metadata and explicitly classify compatibility.
+        directory = self.incoming/key[:2]
+        directory.mkdir(parents=True, exist_ok=True)
+        audio, receipt = directory/(key+'.wav'), directory/(key+'.json')
+        with (self.incoming/'queue.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if audio.exists() and receipt.exists():
+                try:
+                    previous = json.loads(receipt.read_text())
+                except (OSError, ValueError):
+                    raise LibraryCacheError('Existing incoming recording needs inspection') from None
+                validate(key, previous, audio)
+                if previous['audio_sha256'] != row['audio_sha256']:
+                    raise LibraryCacheError('Conflicting take cannot overwrite the private library queue')
+                return
+            temporary = None
+            try:
+                fd, temporary = tempfile.mkstemp(dir=directory, suffix='.wav.tmp')
+                with os.fdopen(fd, 'wb') as dest, Path(source).open('rb') as src:
+                    shutil.copyfileobj(src, dest, 1024*1024)
+                    dest.flush()
+                    os.fsync(dest.fileno())
+                validate(key, row, temporary)
+                os.replace(temporary, audio)
+                fd, temporary = tempfile.mkstemp(dir=directory, suffix='.json.tmp')
+                with os.fdopen(fd, 'w') as dest:
+                    json.dump(row, dest, ensure_ascii=False, sort_keys=True)
+                    dest.flush()
+                    os.fsync(dest.fileno())
+                os.replace(temporary, receipt)
+                flush_directory(directory)
+                flush_directory(self.incoming)
+            finally:
+                if temporary and os.path.exists(temporary):
+                    os.unlink(temporary)
