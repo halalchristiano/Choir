@@ -18,7 +18,7 @@ for repetition in range(2):
     for mode in ('baseline','blas','blas_conv'):
         env=dict(os.environ,EVAN_NATIVE_THREADS='8',EVAN_DECODER_BLAS=str(int(mode!='baseline')),
                  EVAN_DECODER_BLAS_CONV=str(int(mode=='blas_conv')))
-        process=subprocess.Popen(['/engine/build/evan-native-benchmark'],env=env,stdout=subprocess.PIPE,text=True)
+        process=subprocess.Popen(['timeout','--kill-after=5s','120','/engine/build/evan-native-benchmark'],env=env,stdout=subprocess.PIPE,text=True)
         rows=[]
         for line in process.stdout:
             try:row=json.loads(line)

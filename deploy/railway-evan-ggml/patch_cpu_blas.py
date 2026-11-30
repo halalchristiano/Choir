@@ -32,9 +32,16 @@ needle='static struct ggml_tensor * conv_transpose_1d'
 assert s.count(needle)==1
 helper='''static struct ggml_tensor * evan_conv_1d(struct ggml_context * ctx,
     struct ggml_tensor * w, struct ggml_tensor * x, int stride, int padding, int dilation) {
-    if (get_env_i32("EVAN_DECODER_BLAS_CONV", 0) == 1 && w->type == GGML_TYPE_F16)
-        w = ggml_cast(ctx, w, GGML_TYPE_F32);
-    return ggml_conv_1d(ctx, w, x, stride, padding, dilation);
+    if (get_env_i32("EVAN_DECODER_BLAS_CONV", 0) != 1 || w->type != GGML_TYPE_F16)
+        return ggml_conv_1d(ctx, w, x, stride, padding, dilation);
+    // CPU im2col requires the original F16 kernel. Widen only the RHS of
+    // the following matrix multiplication, after im2col has been constructed.
+    auto * columns = ggml_im2col(ctx, w, x, stride, 0, padding, 0,
+                                dilation, 0, false, GGML_TYPE_F16);
+    auto * weights = ggml_cast(ctx, ggml_reshape_2d(ctx, w, w->ne[0]*w->ne[1], w->ne[2]), GGML_TYPE_F32);
+    auto * result = ggml_mul_mat(ctx,
+        ggml_reshape_2d(ctx, columns, columns->ne[0], columns->ne[2]*columns->ne[1]), weights);
+    return ggml_reshape_3d(ctx, result, columns->ne[1], w->ne[2], columns->ne[2]);
 }
 
 '''

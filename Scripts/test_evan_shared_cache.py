@@ -63,6 +63,13 @@ class SharedTests(unittest.TestCase):
             self.cache('two').put(self.key, struct.pack('<h',3000)*7200, **self.metadata)
         self.assertEqual(self.cache('two').get(self.key)[0]['audio_sha256'], first[0]['audio_sha256'])
 
+    def test_same_worker_recovers_pending_on_lookup(self):
+        cache = self.cache('one'); self.objects.fail = True
+        with self.assertRaises(SharedCacheError): cache.put(self.key, self.pcm, **self.metadata)
+        self.objects.fail = False
+        self.assertIsNotNone(cache.get(self.key))
+        self.assertIsNotNone(self.cache('fresh').get(self.key))
+
     def test_two_workers_share_public_but_not_unlisted_text(self):
         def run(worker, text):
             job = Job([text]); worker.jobs.put(job)

@@ -33,7 +33,7 @@ Production catalog promotion remains a separate review step. Global in-flight
 generation deduplication is not implemented: simultaneous cold misses may both
 generate, but they cannot overwrite the shared winner.
 
-Validation: 15 local cache/streaming tests passed, including independent workers,
+Validation: 16 local cache/streaming tests passed, including independent workers,
 restart/recovery, private-text exclusion, corruption, version separation and
 concurrent conflicting writes. Live Supabase write, independent-worker download,
 duplicate upload, missing-object response and unauthorized rejection passed.
