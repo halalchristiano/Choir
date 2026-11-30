@@ -60,8 +60,10 @@ class Job:
 
 
 class Worker:
-    def __init__(self, factory, cache, hot_cache=None, hot_limit=128*1024*1024):
+    def __init__(self, factory, cache, hot_cache=None, hot_limit=128*1024*1024,
+                 shared_cache=None, shared_texts=frozenset()):
         self.factory = factory
+        self.shared_cache, self.shared_texts = shared_cache, frozenset(shared_texts)
         if hot_cache:
             from evan_tiered_cache import TieredPassageCache
             self.cache = TieredPassageCache(cache, hot_cache, maximum=hot_limit)
@@ -76,6 +78,8 @@ class Worker:
 
     def run(self):
         try:
+            if self.shared_cache:
+                self.shared_cache.recover()
             self.engine = self.factory()
         except Exception as exc:
             self.error = str(exc)
@@ -112,7 +116,8 @@ class Worker:
             if job.cancelled.is_set():
                 raise InterruptedError()
             key = identity(text, self.engine.profile, job.take)
-            found = self.cache.get(key)
+            cache = self.shared_cache if self.shared_cache and text in self.shared_texts else self.cache
+            found = cache.get(key)
             cache_hit = found is not None
             elapsed = time.monotonic()
             pcm = bytearray()
@@ -157,7 +162,7 @@ class Worker:
                            generation_seconds=time.monotonic()-elapsed,
                            first_audio_seconds=segment_first)
             if not found:
-                found = self.cache.put(key, pcm, text=text, profile=self.engine.profile,
+                found = cache.put(key, pcm, text=text, profile=self.engine.profile,
                     take=job.take, sample_rate=rate, metrics=metrics)
             row, _ = found
             job.emit(dict(type='segment', index=index, key=key, cached=cache_hit,
@@ -290,6 +295,8 @@ def main():
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--interval', type=float, default=0.64)
+    parser.add_argument('--shared-catalog', type=Path,
+                        help='Server-owned JSON array of exact public passage texts')
     args = parser.parse_args()
     token = os.environ.get('CHOIR_API_TOKEN', '')
     if args.host not in ('127.0.0.1', 'localhost', '::1') and len(token) < 24:
@@ -313,8 +320,15 @@ def main():
             fcntl.flock(hot_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             parser.error('An Evan worker already owns this fast cache')
+    shared, shared_texts = None, frozenset()
+    if args.shared_catalog:
+        from evan_shared_cache import GatewayObjects, SharedPassageCache, public_catalog
+        shared_texts = public_catalog(args.shared_catalog)
+        shared = SharedPassageCache(args.cache/'shared-v1', GatewayObjects(
+            os.environ.get('EVAN_SHARED_CACHE_URL', ''),
+            os.environ.get('EVAN_SHARED_CACHE_TOKEN', '')))
     worker = Worker(lambda: EvanEngine(args.voice_root, args.interval), args.cache,
-                    args.hot_cache, args.hot_cache_mb*1024*1024)
+                    args.hot_cache, args.hot_cache_mb*1024*1024, shared, shared_texts)
     server = ThreadingHTTPServer((args.host, args.port), handler(worker, token))
     print(json.dumps(dict(studio=f'http://{args.host}:{args.port}', stage='loading')), flush=True)
     try:

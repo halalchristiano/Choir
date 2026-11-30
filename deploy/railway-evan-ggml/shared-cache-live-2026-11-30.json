@@ -1,0 +1,9 @@
+{
+  "key": "760d41ca94e6e2d616c0eac2fb30c4c34ac78b4461a1335b77ba532d56053bb0",
+  "sha256": "74ecc64f24f175d2a3a3e77062031d94626f2461f623b3b5c15f5281d348bdcf",
+  "write_seconds": 1.0327814170000003,
+  "fresh_worker_read_seconds": 0.5685027499999995,
+  "immutable_duplicate_verified": true,
+  "unauthenticated_status": 401,
+  "review_status": "unreviewed"
+}
