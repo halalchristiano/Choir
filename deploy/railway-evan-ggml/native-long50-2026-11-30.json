@@ -1,0 +1,107 @@
+{
+  "deploymentId": "0d88e9e5-7cd8-46a9-a14e-4d362cdde58e",
+  "chunk_frames": 50,
+  "context_frames": 48,
+  "threads": 8,
+  "text": "The morning light filled the quiet room. We opened the book and began to read together, taking our time with every sentence. Outside, the rain had stopped and the garden was still.",
+  "notes": "Portable CPU, same seed/text/weights as long25. Larger chunks improve throughput; separate deployment timing variability prevents attributing all gain to chunking. First PCM excludes model load/network. Audio unreviewed; no production or concurrency approval.",
+  "events": [
+    {
+      "timestamp": "2026-11-29T23:59:39.196034175Z",
+      "level": "info",
+      "stage": "native_parity",
+      "tensor": "hidden",
+      "cosine": 0.995786862,
+      "relative_l2": 0.091833919
+    },
+    {
+      "timestamp": "2026-11-29T23:59:39.196037555Z",
+      "level": "info",
+      "stage": "native_parity",
+      "tensor": "logits",
+      "cosine": 0.997269204,
+      "relative_l2": 0.074046659
+    },
+    {
+      "timestamp": "2026-11-29T23:59:42.788792021Z",
+      "level": "info",
+      "stage": "native_first_pcm",
+      "case": 0,
+      "seconds": 1.982152
+    },
+    {
+      "timestamp": "2026-11-29T23:59:42.788797338Z",
+      "level": "info",
+      "stage": "native_stage_timing",
+      "case": 0,
+      "threads": 8,
+      "generation_including_decode_ms": 1982,
+      "decode_ms": 1004
+    },
+    {
+      "timestamp": "2026-11-29T23:59:42.788805169Z",
+      "level": "info",
+      "stage": "native_completed",
+      "case": 0,
+      "first_pcm_seconds": 1.982152,
+      "generation_seconds": 1.982343,
+      "audio_seconds": 2.296875,
+      "real_time_factor": 0.863061,
+      "threads": 8,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:59:46.294414735Z",
+      "level": "info",
+      "stage": "native_first_pcm",
+      "case": 1,
+      "seconds": 3.511674
+    },
+    {
+      "timestamp": "2026-11-29T23:59:55.105449167Z",
+      "level": "info",
+      "stage": "native_stage_timing",
+      "case": 1,
+      "threads": 8,
+      "generation_including_decode_ms": 12187,
+      "decode_ms": 7776
+    },
+    {
+      "timestamp": "2026-11-29T23:59:55.105451924Z",
+      "level": "info",
+      "stage": "native_completed",
+      "case": 1,
+      "first_pcm_seconds": 3.511674,
+      "generation_seconds": 12.187713,
+      "audio_seconds": 10.296875,
+      "real_time_factor": 1.183632,
+      "threads": 8,
+      "sample_rate": 24000
+    },
+    {
+      "timestamp": "2026-11-29T23:59:55.156412717Z",
+      "level": "info",
+      "stage": "native_audio_verified",
+      "threads": 8,
+      "case": 0,
+      "sha256": "2fb1aaa5bd39a1e00292fcb14b9aca12dfa448a58156c824ca5556d18c39915d",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:59:55.158124137Z",
+      "level": "info",
+      "stage": "native_audio_verified",
+      "threads": 8,
+      "case": 1,
+      "sha256": "74ecc64f24f175d2a3a3e77062031d94626f2461f623b3b5c15f5281d348bdcf",
+      "review_status": "unreviewed"
+    },
+    {
+      "timestamp": "2026-11-29T23:59:55.302577464Z",
+      "level": "info",
+      "stage": "native_probe_complete",
+      "best_threads": 8,
+      "weighted_real_time_factor": 1.1251657369727048
+    }
+  ]
+}

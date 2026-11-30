@@ -78,6 +78,21 @@ short control produced the same WAV SHA-256 as the earlier 25-frame run but took
 timing variability; its cause is not isolated. The best short result above is
 not a reliable latency guarantee. Sustained real-time CPU service is not proven.
 
+The final 50-frame / 4-second chunk probe (`native-long50-2026-11-30.json`)
+generated the same 10.30-second passage in 12.19 seconds (RTF 1.18), first PCM
+3.51 seconds. The short control took 1.98 seconds for 2.30 seconds of audio.
+Context remained 48 frames, numerical checks passed, and both WAV hashes were
+verified after local retrieval. Chunking changes codec output at boundaries;
+this is still unreviewed audio. Different deployment timing prevents attributing
+the entire improvement over long25 to chunk size. The isolated benchmark service
+was stopped after recording results; this does not enable Evan in the phone app.
+
+Recommended next engineering work: preserve decoder state between chunks to
+avoid re-decoding warmup context, then repeat longer multi-request benchmarks
+and listening checks before implementing a production streaming endpoint.
+The current export/patch harness is reusable, but its fixed seed and diagnostic
+startup compilation are benchmark behavior, not production serving policy.
+
 Keep `QWEN3_TTS_STREAM_CONTEXT_FRAMES=48`; reducing this was not tested or used
 to improve the numbers. `QWEN3_TTS_STREAM_CHUNK_FRAMES=25` gives 2-second chunks.
 `EVAN_NATIVE_THREAD_SWEEP=8` limits a follow-up probe to eight threads.
