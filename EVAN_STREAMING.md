@@ -196,3 +196,12 @@ pinned receipt or attempt ledger**. Their existing outputs can be imported
 read-only; enabling hooks in a future authorized runner is a separate source
 change. In particular, a queue prepared against an earlier script correctly
 refuses to match this changed script hash.
+
+Both canonical and legacy archival also carry an adjacent `.check.json` report
+when its `sha256` matches the exact WAV and `word_times` is a list. Raw report
+bytes are preserved; timestamps are not rewritten or promoted to approval.
+Reports arriving after audio are picked up on the next archival/cache-hit pass.
+A different report already staged at that destination is never overwritten;
+additional evidence stays at its source for the historical importer. This lets
+the watcher reuse existing word timing rather than scheduling fresh recognition
+for audio that already has compatible timing evidence.

@@ -128,6 +128,32 @@ class LegacyQueueTests(unittest.TestCase):
             self.assertEqual(receipts[0].with_suffix('.wav').stat().st_size, 14444)
             self.assertIsNone(library.get(key))
 
+    def test_legacy_timing_report_keeps_raw_bytes_and_rejects_other_audio(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            library = LibraryPassageCache(root/'library')
+            profile = {'fixture': True}
+            key = identity('An old take.', profile)
+            row, source = PassageCache(root/'source').put(key, struct.pack('<h',1000)*7200,
+                text='An old take.', profile=profile, take=0, sample_rate=24000, metrics={})
+            legacy = {'text':'An old take.', 'audio_sha256':row['audio_sha256'], 'sample_rate':24000}
+            check = source.with_suffix('.check.json')
+            check.write_text(json.dumps({'sha256':'0'*64,'word_times':[]}))
+            library.enqueue_legacy(legacy, source)
+            self.assertEqual(list(library.incoming.rglob('*.check.json')), [])
+            raw = ('{\n  "sha256": "'+row['audio_sha256']+'",\n  "word_times": []\n}\n').encode()
+            check.write_bytes(raw)
+            library.enqueue_legacy(legacy, source)  # Timings may arrive after audio.
+            staged = list(library.incoming.rglob('*.check.json'))
+            self.assertEqual(len(staged), 1)
+            self.assertEqual(staged[0].read_bytes(), raw)
+            check.write_text(json.dumps({'sha256':row['audio_sha256'],'word_times':[], 'later':True}))
+            library.enqueue_legacy(legacy, source)
+            self.assertEqual(staged[0].read_bytes(), raw)  # Never overwrite evidence.
+            library.enqueue((row, source))
+            modern = library.incoming/key[:2]/(key+'.check.json')
+            self.assertEqual(modern.read_bytes(), check.read_bytes())
+
     def test_legacy_mismatch_cannot_queue(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

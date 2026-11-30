@@ -67,6 +67,36 @@ def flush_directory(path):
         os.close(descriptor)
 
 
+def stage_alignment(source, audio, expected_hash):
+    """Carry existing hash-bound timing evidence without editing or approving it."""
+    check = Path(source).with_suffix('.check.json')
+    destination = Path(audio).with_suffix('.check.json')
+    try:
+        raw = check.read_bytes()
+        report = json.loads(raw)
+    except (FileNotFoundError, ValueError):
+        return False
+    if (not isinstance(report, dict) or report.get('sha256') != expected_hash
+            or not isinstance(report.get('word_times'), list)):
+        return False
+    if destination.exists():
+        # Preserve the first report unchanged. Other evidence remains at source
+        # and is collected by the full historical importer, never overwritten.
+        return destination.read_bytes() == raw
+    fd, temporary = tempfile.mkstemp(dir=destination.parent, suffix='.check.json.tmp')
+    try:
+        with os.fdopen(fd, 'wb') as output:
+            output.write(raw)
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(temporary, destination)
+        flush_directory(destination.parent)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+    return True
+
+
 class LibraryPassageCache:
     def __init__(self, root):
         self.root = Path(root).resolve()
@@ -139,6 +169,7 @@ class LibraryPassageCache:
             if receipt.exists():
                 if receipt.read_bytes() != encoded or not audio.exists() or file_digest(audio) != expected:
                     raise LibraryCacheError('Existing legacy queue entry needs inspection')
+                stage_alignment(source, audio, expected)
                 return
             if audio.exists() and file_digest(audio) != expected:
                 raise LibraryCacheError('Incomplete legacy queue audio conflicts with its receipt')
@@ -165,6 +196,7 @@ class LibraryPassageCache:
                     dest.flush()
                     os.fsync(dest.fileno())
                 os.replace(temporary, receipt)
+                stage_alignment(source, audio, expected)
                 flush_directory(directory)
                 flush_directory(directory.parent)
                 flush_directory(self.incoming)
@@ -192,6 +224,7 @@ class LibraryPassageCache:
                 validate(key, previous, audio)
                 if previous['audio_sha256'] != row['audio_sha256']:
                     raise LibraryCacheError('Conflicting take cannot overwrite the private library queue')
+                stage_alignment(source, audio, row['audio_sha256'])
                 return
             if receipt.exists():
                 raise LibraryCacheError('Incoming receipt has no audio; inspection required')
@@ -219,6 +252,7 @@ class LibraryPassageCache:
                     dest.flush()
                     os.fsync(dest.fileno())
                 os.replace(temporary, receipt)
+                stage_alignment(source, audio, row['audio_sha256'])
                 flush_directory(directory)
                 flush_directory(self.incoming)
             finally:
