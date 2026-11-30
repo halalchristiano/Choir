@@ -5,6 +5,7 @@ canonical passage receipts are eligible for reuse. New takes are durably copied
 to incoming/ for the separate library importer; source-cache eviction cannot
 remove that copy. Nothing here publishes or approves a recording.
 """
+import ctypes
 import fcntl
 import json
 import os
@@ -114,12 +115,23 @@ class LibraryPassageCache:
                 if previous['audio_sha256'] != row['audio_sha256']:
                     raise LibraryCacheError('Conflicting take cannot overwrite the private library queue')
                 return
+            if receipt.exists():
+                raise LibraryCacheError('Incoming receipt has no audio; inspection required')
+            if audio.exists() and file_digest(audio) != row['audio_sha256']:
+                raise LibraryCacheError('Incomplete incoming recording conflicts with this take')
             temporary = None
             try:
                 fd, temporary = tempfile.mkstemp(dir=directory, suffix='.wav.tmp')
-                with os.fdopen(fd, 'wb') as dest, Path(source).open('rb') as src:
-                    shutil.copyfileobj(src, dest, 1024*1024)
-                    dest.flush()
+                os.close(fd)
+                os.unlink(temporary)
+                try:
+                    clone = ctypes.CDLL(None, use_errno=True).clonefile
+                    clone.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]
+                    if clone(os.fsencode(source), os.fsencode(temporary), 0) != 0:
+                        raise OSError(ctypes.get_errno(), 'clonefile failed')
+                except (AttributeError, OSError):
+                    shutil.copyfile(source, temporary)
+                with open(temporary, 'rb') as dest:
                     os.fsync(dest.fileno())
                 validate(key, row, temporary)
                 os.replace(temporary, audio)

@@ -161,3 +161,11 @@ original schema-1-identity `PassageCache` JSON, with full original profile/take
 and `review_status="unreviewed"`. Objects must reside under `library/objects`.
 Only the importer may declare a historical entry compatible; deleting a
 compatible row immediately revokes library lookup eligibility.
+
+Durability tradeoff: incoming archival currently runs synchronously before the
+next segment begins. A slow library drive can therefore add inter-segment delay.
+Same-volume APFS sources use independent copy-on-write clones when available;
+cross-volume/other-platform sources use a normal independent copy. Hash/WAV
+validation and flushes still run, so no latency improvement is claimed without
+measurement. This optional path prioritizes retaining completed recordings and
+does not replace the existing fast SSD/background-archive configuration.

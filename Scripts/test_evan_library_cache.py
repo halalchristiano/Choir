@@ -83,6 +83,16 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(PassageCache(self.library.incoming).get(self.key)[0]['audio_sha256'],
                          self.found[0]['audio_sha256'])
 
+    def test_interrupted_queue_never_overwrites_different_pcm(self):
+        self.library.enqueue(self.found)
+        audio, receipt = PassageCache(self.library.incoming).paths(self.key)
+        receipt.unlink()
+        self.library.enqueue(self.found)  # Complete same-take orphan safely.
+        receipt.unlink()
+        audio.write_bytes(b'different incomplete bytes')
+        with self.assertRaises(LibraryCacheError): self.library.enqueue(self.found)
+        self.assertEqual(audio.read_bytes(), b'different incomplete bytes')
+
     def test_archive_only_or_revoked_entries_cannot_bypass_compatibility(self):
         self.library.enqueue(self.found)
         self.assertIsNone(self.library.get(self.key))
