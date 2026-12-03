@@ -65,6 +65,11 @@ def render(url, payload, output, token='', on_event=None):
     try:
         with os.fdopen(fd, 'wb') as handle:
             with wave.open(handle, 'wb') as writer:
+                # A rejected HTTP request may raise before the format event.
+                # Initialize the disposable header so close() preserves that error.
+                writer.setnchannels(1)
+                writer.setsampwidth(2)
+                writer.setframerate(24000)
                 initialized = False
                 for event in events(url, payload, token):
                     if event['type'] == 'start':
@@ -116,7 +121,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--url', default='http://127.0.0.1:8765')
     p.add_argument('--text-file', type=Path, required=True)
-    p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--output', type=Path)
+    p.add_argument('--prefetch', action='store_true')
     p.add_argument('--take', type=int, default=0)
     a = p.parse_args()
     if a.prefetch:
