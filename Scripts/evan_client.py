@@ -38,6 +38,21 @@ def events(url, payload, token='', timeout=120):
             raise RuntimeError('Incomplete stream; do not publish this recording')
 
 
+
+def prefetch(url, payload, token='', timeout=15):
+    """Queue at most two future passages; success means queued, not yet complete."""
+    request = urllib.request.Request(url.rstrip('/')+'/v1/prefetch',
+        data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json',
+        **({'Authorization': 'Bearer '+token} if token else {})})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            if response.status != 202:
+                raise RuntimeError('Expected a queued prefetch response')
+            return json.load(response)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(exc.read(8192).decode(errors='replace')) from exc
+
+
 def render(url, payload, output, token='', on_event=None):
     output = Path(output)
     if output.exists() or output.with_suffix('.json').exists():
@@ -104,6 +119,12 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--take', type=int, default=0)
     a = p.parse_args()
+    if a.prefetch:
+        print(json.dumps(prefetch(a.url, dict(text=a.text_file.read_text(), take=a.take),
+                                  os.environ.get('CHOIR_API_TOKEN', ''))))
+        return
+    if a.output is None:
+        p.error('--output is required for rendering')
     result = render(a.url, dict(text=a.text_file.read_text(), take=a.take), a.output,
                     os.environ.get('CHOIR_API_TOKEN', ''))
     print(json.dumps({k: result[k] for k in ('first_audio_seconds', 'elapsed_seconds', 'metrics')}, indent=2))

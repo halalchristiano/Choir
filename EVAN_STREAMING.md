@@ -10,6 +10,8 @@ preview both consume the same incremental PCM protocol.
 export CHOIR_VOICE_ROOT=/path/to/Choir-Voice-2026-10-24
 export CHOIR_EVAN_CACHE=/path/to/persistent/evan-cache
 export CHOIR_HOT_CACHE="$HOME/Library/Application Support/Choir/EvanAudioHotCache"
+export CHOIR_EVAN_LIBRARY=/path/to/private/evan-library
+export CHOIR_EVAN_OUTBOX="$HOME/Library/Application Support/Choir/EvanLibraryOutbox"
 bash Scripts/start_evan.sh
 ```
 
@@ -88,8 +90,8 @@ First audio means first PCM received, not a guarantee of first audible speech.
 - A damaged cache entry is rejected; exported WAVs retain their separate disk
   flush. Do not delete the cache to request a retake: an explicitly selected take
   is a separate key.
-- The worker admits two waiting jobs and uses a single model owner with eight
-  queued audio events per listener. Slow listeners exert backpressure rather
+- The worker admits two waiting jobs and uses a single model owner with 32
+  queued audio events per listener by default (`--lookahead-chunks`, bounded 8–64). Slow listeners exert backpressure rather
   than filling memory. Disconnect cancels at the next incremental model yield.
 - Cached and newly generated previews remain **unreviewed**. Neither a cache
   hit nor a matching automatic transcript grants editorial approval. Continue
@@ -127,119 +129,125 @@ on fixtures or a worker that has not completed model loading.
 
 Recorded real-voice results and limits: [validation](docs/evan/VALIDATION.md).
 
-## Private historical library
+## Mandatory private library capture
 
-Set `CHOIR_EVAN_LIBRARY=/Volumes/UnitarianArchive/Evan-Audio-Library` before
-`Scripts/start_evan.sh`, or pass `--library` to the worker. This is optional and
-separate from the shared public-text cloud cache. The worker checks its normal
-cache first, then the library's explicitly compatible passage table. A library
-hit must match the exact canonical text/profile/take key, original receipt,
-recording SHA-256 and mono 16-bit WAV dimensions. No historical profile is
-invented, no word clips are substituted, and an unclassified/ambiguous historical
-take is not eligible. Corrupt eligible records fail explicitly instead of
-silently generating another take. Older archive-only databases remain usable
-archives but yield no synthesis hits.
+Every completed Evan take must retain its audio, exact text, voice/model/take
+identity and checksum. Both production streaming and the mutable legacy batch
+CLI require `--library` or `CHOIR_EVAN_LIBRARY`. The existing installation's
+archive is discovered when present; an empty configuration no longer disables
+capture. Provision the destination once while its storage is mounted. Startup
+and capture do not create a missing archive mount.
 
-After completed generation or an ordinary cache hit, the worker durably copies
-the WAV plus canonical JSON receipt into `library/incoming/<prefix>/<key>.*`
-before reporting passage completion. This is an independent copy, so hot-cache
-eviction cannot remove it. The queue serializes writers, detects conflicting
-PCM for the same identity and survives restarts. A failure to enqueue is an
-explicit request error; the original completed passage remains in its existing
-cache, allowing the next request to retry archival without another inference.
-The incoming queue is not a fallback around library compatibility revocations.
+New takes first reach a durable SSD working cache, then a bounded durable library
+outbox **before passage completion is reported**. The CLI defaults the hot cache
+and outbox to local application state directories. `--outbox` /
+`CHOIR_EVAN_OUTBOX` chooses the outbox; `--outbox-mb` defaults to 256 MiB
+(16–4096 MiB). Keep both hot cache and outbox on fast local storage, outside the
+library. Shared-cache local staging also uses the hot-cache directory.
 
-The separate library importer in The One must scan `incoming` to preserve/index
-those entries and populate compatible passages. It owns the historical archive,
-word alignment and any conflict classification. This worker does not import The
-One modules, modify the library database, run transcription or publish audio.
-Enabling this option alone does not start the importer or a model server.
+Archive copying, validation and flushes run in bounded background subprocesses.
+Failures retry automatically while the worker runs; interrupted pending jobs
+recover on restart. Pending audio is never evicted. Only verified delivered,
+unpinned entries may be evicted, and a 256 MiB disk reserve is retained. Capacity
+is checked before new inference. New server segments are bounded to 120 seconds;
+valid older cached recordings remain playable. If storage cannot retain another
+take, the request fails explicitly instead of discarding completed audio.
 
-Library SQLite contract: `compatible_passages(key PRIMARY KEY, hash, receipt)`
-joins `recordings(hash PRIMARY KEY, object_path, bytes, seconds)`. Receipt is the
-original schema-1-identity `PassageCache` JSON, with full original profile/take
-and `review_status="unreviewed"`. Objects must reside under `library/objects`.
-Only the importer may declare a historical entry compatible; deleting a
-compatible row immediately revokes library lookup eligibility.
+The outbox retains delivered audio as a bounded fast replay cache. Playback
+pins its entry until the stream closes, preventing eviction during a read.
+Lookup order is SSD outbox, normal/shared passage cache, then the historical
+library's explicitly compatible table. Library hits already have durable
+capture. They must match canonical text/profile/take, receipt, checksum and WAV
+format. No profile is invented for legacy audio and no isolated-word stitching
+is used. An unavailable archive can recover after remount without restarting
+library lookup; model files must still be available to load a cold engine.
 
-Durability tradeoff: incoming archival currently runs synchronously before the
-next segment begins. A slow library drive can therefore add inter-segment delay.
-Same-volume APFS sources use independent copy-on-write clones when available;
-cross-volume/other-platform sources use a normal independent copy. Hash/WAV
-validation and flushes still run, so no latency improvement is claimed without
-measurement. This optional path prioritizes retaining completed recordings and
-does not replace the existing fast SSD/background-archive configuration.
+Delivery creates ordinary WAV/JSON pairs under the library's recursive
+`incoming/outbox/<job-id>/...` tree. Original metadata and matching raw
+`.check.json` evidence are retained; separate provenance/timing versions get
+separate job identities. Delivery is not the same as completed indexing.
 
-### Legacy Bible batches and this installation's default
+The One's separate incoming watcher preserves these objects and its word indexer
+adds timed words, names and contiguous phrases. Recognition uncertainty remains
+held for review. Neither delivery, caching nor transcription grants editorial or
+pronunciation approval. The Choir worker does not write the library database or
+run recognition on the playback path. Keep those two index services running.
 
-Both the streaming CLI and `Scripts/synthesize_bible_audio.py` now select
-`/Volumes/UnitarianArchive/Evan-Audio-Library` automatically **only when that
-existing directory is present**, unless `CHOIR_EVAN_LIBRARY` is explicitly set.
-An explicit `--library` overrides the default. An empty environment value
-(`CHOIR_EVAN_LIBRARY=''`) disables automatic selection. No absent archive mount
-or installation directory is created by default discovery.
+`/health` reports required capture, outbox pending bytes/jobs, archive/storage
+errors and verified deliveries. `indexed_count` deliberately remains null:
+indexing belongs to the separate watcher. Production completion is a durable
+outbox acknowledgment, not a claim that the archive is currently online.
 
-The legacy batch synthesizer archives a take after its original metadata is
-written, and also archives verified existing outputs it skips during a resumed
-batch. It calls `enqueue_legacy(metadata, audio_path)`: audio SHA-256 must match
-its original receipt, WAV data must be complete, and all original metadata
-fields are retained. Staging lives under
-`incoming/legacy/<audio_sha256>/<metadata_sha256>.wav` with matching `.json`.
-Different provenance for identical PCM remains distinct; no modern `key`,
-`profile` or review status is manufactured. The library importer classifies
-these historical takes and handles any eligible word-indexing work separately.
+Library SQLite compatibility contract remains
+`compatible_passages(key PRIMARY KEY, hash, receipt)` joined to
+`recordings(hash PRIMARY KEY, object_path, bytes, seconds)`. Only the importer
+may admit or revoke historical compatibility. Objects reside under
+`library/objects`; unclassified history is not automatically synthesized from.
 
-This hook does not change synthesis math or authorize another generation.
-Frozen repair runners and saved inference queues pin source hashes/copies:
-**do not rewrite their identities or swap in this updated script to bypass a
-pinned receipt or attempt ledger**. Their existing outputs can be imported
-read-only; enabling hooks in a future authorized runner is a separate source
-change. In particular, a queue prepared against an earlier script correctly
-refuses to match this changed script hash.
+### Legacy batches
 
-Both canonical and legacy archival also carry an adjacent `.check.json` report
-when its `sha256` matches the exact WAV and `word_times` is a list. Raw report
-bytes are preserved; timestamps are not rewritten or promoted to approval.
-Reports arriving after audio are picked up on the next archival/cache-hit pass.
-A different report already staged at that destination is never overwritten;
-additional evidence stays at its source for the historical importer. This lets
-the watcher reuse existing word timing rather than scheduling fresh recognition
-for audio that already has compatible timing evidence.
+`Scripts/synthesize_bible_audio.py` uses the same mandatory capture contract and
+a separate default `EvanBibleOutbox`. Original legacy metadata is retained;
+no modern profile, cache key or approval is fabricated. New output and valid
+existing output encountered on resume are both captured. On a successful run,
+the CLI retries delivery and reports `awaiting-library-archive` until all pending
+jobs reach the archive. A failed run reports its durable pending state and exits
+with an error; the next invocation recovers those jobs.
 
-## Required library capture and next speed work (2026-12-03)
+Frozen repair runners, pinned source identities and attempt ledgers are unchanged.
+Do not replace a frozen runner to obtain another synthesis attempt. Existing
+outputs can still be imported without generation.
 
-User requirement: retain every completed Evan recording, its exact source text,
-voice/model/take identity, and audio checksum. Index its words, names and
-contiguous phrases in the background. Preserve uncertain recognition evidence
-for review; do not invent names, grant approval, or stitch isolated words into
-new speech. Interrupted audio must not masquerade as a completed reusable take.
+## Bounded lookahead and prefetch
 
-Current review findings (not a claim of new performance measurements):
+The audio event buffer allows inference to advance ahead of a slower receiver,
+within the configured bound. It does not make a model that runs slower than 2x
+playback inherently sustain a 2x listener.
 
-- `Worker.run` already loads one resident engine; `EvanEngine` warms the GPU
-  before readiness. `Worker.render` already streams PCM and checks compatible
-  caches before inference. These are existing behaviors, not new optimizations.
-- With a configured library, completed ordinary-cache hits and new takes go
-  through `LibraryPassageCache.enqueue` before segment completion. That extra
-  library copy/flush is synchronous, even when the ordinary hot cache archives
-  asynchronously. A durable SSD library outbox with verified background delivery
-  is the next way to remove this disk wait without losing completed audio.
-- Library capture is still optional at the CLI/configuration level. Existing
-  local launch configuration supplies it, but this is not universal enforcement.
-  Production readiness requires configured durable capture, visible persistence
-  failures and retry/recovery; silently disabling capture is not acceptable.
-  Offline-archive handling needs a durable outbox, not discarded recordings.
-- Word/name/phrase alignment belongs off the inference/playback path. The
-  separate archive watcher and word indexer currently provide this local stage.
-  An indexer backlog must remain observable and resumable.
-- For faster genuinely new speech, benchmark warm uncached requests and separate
-  tokenizer/model/decoder time, client backpressure, and disk persistence time.
-  Optimize the measured bottleneck and verify voice quality before changing
-  precision, backend or model. A larger word index is not faster inference.
-- Test next-passage lookahead, stable phrase boundaries and cached playback
-  separately from synthesis throughput. Measure first received PCM, first audible
-  speech on the phone, sustained generation rate and buffering at 2x playback.
+Authenticated `POST /v1/prefetch` accepts at most two exact passages, each at most
+320 characters, using the same `segments`/`text` and `take` fields as speech.
+It returns HTTP 202 when queued, not when finished. It shares the single model
+owner, runs below foreground requests, and is interrupted at a model yield when
+interactive speech arrives. Completed prefetched takes are cached and captured;
+partial cancelled takes are not advertised as complete. Two queued prefetch
+jobs are allowed. `/health` exposes queue/activity and the last result without
+logging passage text.
 
-This records the required behavior and outstanding work. It does not claim that
-mandatory capture in every deployment, the SSD library outbox, or an uncached
-inference speedup has been implemented or demonstrated by this review.
+```sh
+python3 Scripts/evan_client.py --text-file next-two-passages.txt --prefetch
+```
+
+Applications can call `evan_client.prefetch(url, payload, token)` when upcoming
+text is known. Match the same passage boundaries/take used for playback to reuse
+it. This API is available for The One integration; its availability alone does
+not demonstrate iPhone tap-to-audible latency or production concurrency.
+
+## Inference and persistence measurements
+
+Segment `metrics` separate cache lookup, generation, client backpressure,
+cache writes and SSD library spooling. Fresh synthesis additionally reports
+`metrics.engine`: generator, PCM conversion, consumer wait and cleanup times.
+Cache hits never masquerade as fresh engine work. Optional
+`CHOIR_EVAN_PROFILE_DECODER=1` adds decoder timings with explicit synchronization;
+this is diagnostic instrumentation and can affect performance.
+
+The installed MLX Audio loader compiles the entire Qwen decoder module, hiding
+methods required by its own streaming generator. The Evan loader preserves the
+weighted stateful decoder through a hook-local compile adapter, with explicit
+model/API checks. It retains the installed weight loading, sanitization and
+quantization steps; it does not modify installed packages or global MLX state.
+The loader implementation is part of the cache profile, so incompatible older
+recordings are retained without being falsely treated as exact matches.
+
+The engine avoids a duplicate allocator clear only after normal completion and
+runtime verification that the installed Qwen generator already clears it.
+Cancellation, errors and unknown implementations retain cleanup. Numerical
+settings and voice weights are unchanged. Larger streaming intervals can trade
+first-audio latency for fewer decoder calls; retain measured results and voice
+review before choosing a deployment setting.
+
+Use `benchmark_evan.py --fresh-neutral-corpus --output NEW_DIRECTORY` for original
+neutral test prose. Every completed benchmark take uses normal durable capture.
+Measure uncached compute, cache replay and client latency separately. Existing
+warm-up/resident-model behavior remains; a larger word index does not itself
+accelerate new-sentence inference.

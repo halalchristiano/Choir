@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import importlib.metadata
 import json
+import os
 import re
 import time
 import wave
@@ -42,6 +43,11 @@ def main():
     p.add_argument('--batch-size', type=int, default=4)
     p.add_argument('--library', type=Path, default=default_library(),
                    help='Durably archive completed and reused legacy takes in the private library')
+    state_root = Path(os.environ.get('XDG_STATE_HOME', str(Path.home()/'.local/state')))/'choir'
+    if os.uname().sysname == 'Darwin':
+        state_root = Path.home()/'Library/Application Support/Choir'
+    p.add_argument('--outbox', type=Path, default=os.environ.get('CHOIR_EVAN_OUTBOX', str(state_root/'EvanBibleOutbox')))
+    p.add_argument('--outbox-mb', type=int, default=256)
     p.add_argument('--continuous', action='store_true',
                    help='Refill completed inference slots from a saved queue; keep the same bounded batch size.')
     p.add_argument('--retained-cache', action='store_true',
@@ -61,10 +67,27 @@ def main():
     p.add_argument('--cache-limit-mb', type=int, default=512,
                    help='Bound unused MLX buffers so long batches do not pressure system swap.')
     args = p.parse_args()
-    library = None
-    if args.library:
-        from evan_library_cache import LibraryPassageCache
-        library = LibraryPassageCache(args.library)
+    if not args.library:
+        p.error('Evan requires --library or CHOIR_EVAN_LIBRARY; capture cannot be disabled')
+    if not 16 <= args.outbox_mb <= 4096:
+        p.error('Choose an outbox budget between 16 and 4096 MB')
+    from evan_library_outbox import DurableLibraryOutbox
+    outbox = DurableLibraryOutbox(args.outbox, args.library, maximum_bytes=args.outbox_mb*1024*1024)
+    try:
+        run(args, outbox)
+        # Successful batches remain alive to retry offline archive delivery.
+        # A completed SSD spool is safe, but is not yet delivered/indexed audio.
+        while not outbox.wait_for_archive(30):
+            print(json.dumps(dict(stage='awaiting-library-archive', outbox=outbox.status())), flush=True)
+        print(json.dumps(dict(stage='library-archive-delivered', outbox=outbox.status())), flush=True)
+    except BaseException:
+        print(json.dumps(dict(stage='failed-with-durable-outbox', outbox=outbox.status())), flush=True)
+        raise
+    finally:
+        outbox.close()
+
+
+def run(args, outbox):
     assert args.batch_size >= 1
     assert not args.retained_cache or args.continuous
     assert .25 <= args.minimum_audio_seconds <= 1.
@@ -115,8 +138,7 @@ def main():
                     old=json.loads(metadata_path.read_text())
                     if old['signature']!=signature or old['audio_sha256']!=sha(audio_path):
                         raise RuntimeError('Existing passage differs: '+identity)
-                    if library:
-                        library.enqueue_legacy(old, audio_path)
+                    outbox.enqueue_legacy(old, audio_path)
                     continue
                 jobs.append(job)
     if args.limit:
@@ -151,6 +173,10 @@ def main():
     for offset in range(0,len(jobs),group_size):
         batch=jobs[offset:offset+group_size]
         batch_started=time.time()
+        # One producer owns the outbox. Preflight all currently active slots
+        # before advancing inference, then cap each returned PCM to that bound.
+        outbox_budget = (model.sample_rate*2*120 + 2*1024*1024) * min(args.batch_size, len(batch))
+        outbox.ensure_capacity(outbox_budget)
         seed=20261024+int(hashlib.sha256('|'.join(j['id'] for j in batch).encode()).hexdigest()[:7],16)+args.seed_offset
         mx.random.seed(seed)
         queue_path = None
@@ -188,6 +214,8 @@ def main():
             mx.eval(result.audio)
             audio=np.asarray(result.audio).reshape(-1)
             assert np.isfinite(audio).all() and len(audio)>model.sample_rate*args.minimum_audio_seconds
+            if len(audio)>model.sample_rate*120:
+                raise RuntimeError('Generated passage exceeds the 120-second durable capture bound: '+job['id'])
             assert np.sqrt(np.mean(audio**2))>.002
             if result.token_count>=900:
                 raise RuntimeError('Generation length cap reached: '+job['id'])
@@ -219,8 +247,7 @@ def main():
                     inference_retained_cache=args.retained_cache,
                     inference_runtime=queue['runtime'],inference_scripts=queue['inference_scripts'])
             write_json(path.with_suffix('.json'),metadata)
-            if library:
-                library.enqueue_legacy(metadata, path)
+            outbox.enqueue_legacy(metadata, path)
             completed+=1
             audio_seconds+=metadata['seconds']
             progress=dict(completed_this_run=completed,queued_this_run=len(jobs),
@@ -229,6 +256,8 @@ def main():
             write_json(out/('repair-progress.json' if args.only else 'generation-progress.json'),progress)
             print(f'DONE {completed}/{len(jobs)} {job["id"]}: {metadata["seconds"]:.2f}s',flush=True)
             if args.continuous:mx.clear_cache()
+            if len(seen)<len(batch):
+                outbox.ensure_capacity(outbox_budget)
         assert len(seen)==len(batch)
         print(f'BATCH_FINISHED {time.time()-batch_started:.1f}s; total audio {audio_seconds:.1f}s; elapsed {time.time()-started:.1f}s; peak {mx.get_peak_memory()/1e9:.2f}GB',flush=True)
         mx.clear_cache()

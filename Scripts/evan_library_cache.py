@@ -6,6 +6,7 @@ to incoming/ for the separate library importer; source-cache eviction cannot
 remove that copy. Nothing here publishes or approves a recording.
 """
 import ctypes
+from contextlib import closing
 import fcntl
 import hashlib
 import json
@@ -98,10 +99,11 @@ def stage_alignment(source, audio, expected_hash):
 
 
 class LibraryPassageCache:
-    def __init__(self, root):
+    def __init__(self, root, create_incoming=True):
         self.root = Path(root).resolve()
         self.incoming = self.root/'incoming'
-        self.incoming.mkdir(parents=True, exist_ok=True)
+        if create_incoming:
+            self.incoming.mkdir(parents=True, exist_ok=True)
 
     @staticmethod
     def check_key(key):
@@ -114,7 +116,7 @@ class LibraryPassageCache:
         if not database.exists():
             return None
         try:
-            with sqlite3.connect(database.as_uri()+'?mode=ro', uri=True, timeout=10) as db:
+            with closing(sqlite3.connect(database.as_uri()+'?mode=ro', uri=True, timeout=10)) as db:
                 result = db.execute('SELECT c.hash,c.receipt,r.object_path FROM compatible_passages c '
                     'JOIN recordings r ON r.hash=c.hash WHERE c.key=?', (key,)).fetchone()
         except sqlite3.OperationalError as exc:

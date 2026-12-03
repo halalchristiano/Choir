@@ -175,7 +175,7 @@ class LegacyQueueTests(unittest.TestCase):
         from types import SimpleNamespace
         source = Path(__file__).with_name('synthesize_bible_audio.py').read_text()
         tree = ast.parse(source)
-        functions = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ('sha','main')]
+        functions = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ('sha','main','run')]
         namespace = dict(argparse=argparse, hashlib=hashlib, json=json, os=os, Path=Path,
                          ADAPTER_SHA='fixture-adapter', mx=SimpleNamespace(set_cache_limit=lambda _: None),
                          words=lambda text: text.split())
@@ -193,11 +193,82 @@ class LegacyQueueTests(unittest.TestCase):
             legacy = dict(text='Existing take.', audio_sha256=row['audio_sha256'], sample_rate=24000,
                 signature=hashlib.sha256(b'fixture-adapter\nExisting take.').hexdigest())
             target.with_suffix('.json').write_text(json.dumps(legacy))
-            with patch.object(sys,'argv',['batch',str(root),'--library',str(root/'library')]):
+            from evan_library_outbox import DurableLibraryOutbox
+            def isolated_outbox(*args, **kwargs):
+                return DurableLibraryOutbox(*args, reserve_bytes=0, **kwargs)
+            (root/'library').mkdir()
+            with patch.object(sys,'argv',['batch',str(root),'--library',str(root/'library'),
+                                         '--outbox',str(root/'outbox')]), \
+                    patch('evan_library_outbox.DurableLibraryOutbox', side_effect=isolated_outbox):
                 namespace['main']()
-            receipts=list((root/'library/incoming/legacy').rglob('*.json'))
+            receipts=list((root/'outbox/jobs').rglob('audio.json'))
             self.assertEqual(len(receipts),1)
             self.assertEqual(json.loads(receipts[0].read_text()),legacy)
+
+    def test_batch_missing_capture_is_rejected_before_run(self):
+        import argparse
+        import ast
+        import os
+        import sys
+        from unittest.mock import patch
+        source = Path(__file__).with_name('synthesize_bible_audio.py').read_text()
+        main = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == 'main')
+        called = []
+        namespace = dict(argparse=argparse, os=os, Path=Path, run=lambda *_: called.append(True))
+        exec(compile(ast.Module(body=[main],type_ignores=[]),'<batch-cli>','exec'),namespace)
+        with patch('evan_library_cache.default_library', return_value=None), \
+                patch.object(sys,'argv',['batch','/unused']), \
+                patch('sys.stderr'):
+            with self.assertRaises(SystemExit) as result:
+                namespace['main']()
+            self.assertEqual(result.exception.code, 2)
+        self.assertEqual(called, [])
+
+    def test_batch_success_drains_with_retries_and_failure_preserves_pending(self):
+        import argparse
+        import ast
+        import contextlib
+        import io
+        import os
+        import sys
+        from unittest.mock import patch
+        source = Path(__file__).with_name('synthesize_bible_audio.py').read_text()
+        main = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == 'main')
+        namespace = dict(argparse=argparse, os=os, Path=Path, json=json, run=lambda *_: None)
+        exec(compile(ast.Module(body=[main], type_ignores=[]), '<batch-cli>', 'exec'), namespace)
+        class Outbox:
+            def __init__(self): self.waits, self.closed, self.pending = [], False, 1
+            def wait_for_archive(self, timeout):
+                self.waits.append(timeout)
+                if len(self.waits) == 3:
+                    self.pending = 0
+                    return True
+                return False
+            def status(self): return {'pending':self.pending}
+            def close(self): self.closed = True
+        success = Outbox()
+        output = io.StringIO()
+        with patch.object(sys,'argv',['batch','/unused','--library','/unused-library','--outbox','/unused-spool']), \
+                patch('evan_library_outbox.DurableLibraryOutbox', return_value=success), \
+                contextlib.redirect_stdout(output):
+            namespace['main']()
+        self.assertEqual(success.waits, [30,30,30])
+        self.assertTrue(success.closed)
+        self.assertEqual([json.loads(line)['stage'] for line in output.getvalue().splitlines()],
+                         ['awaiting-library-archive','awaiting-library-archive','library-archive-delivered'])
+        failed = Outbox()
+        def fail(*_): raise RuntimeError('generation failed')
+        namespace['run'] = fail
+        output = io.StringIO()
+        with patch.object(sys,'argv',['batch','/unused','--library','/unused-library','--outbox','/unused-spool']), \
+                patch('evan_library_outbox.DurableLibraryOutbox', return_value=failed), \
+                contextlib.redirect_stdout(output):
+            with self.assertRaisesRegex(RuntimeError, 'generation failed'):
+                namespace['main']()
+        self.assertEqual(failed.waits, [])
+        self.assertTrue(failed.closed)
+        self.assertEqual(failed.pending, 1)
+        self.assertEqual(json.loads(output.getvalue())['stage'], 'failed-with-durable-outbox')
 
 
 class LibraryDefaultTests(unittest.TestCase):
