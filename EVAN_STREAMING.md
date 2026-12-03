@@ -205,3 +205,41 @@ A different report already staged at that destination is never overwritten;
 additional evidence stays at its source for the historical importer. This lets
 the watcher reuse existing word timing rather than scheduling fresh recognition
 for audio that already has compatible timing evidence.
+
+## Required library capture and next speed work (2026-12-03)
+
+User requirement: retain every completed Evan recording, its exact source text,
+voice/model/take identity, and audio checksum. Index its words, names and
+contiguous phrases in the background. Preserve uncertain recognition evidence
+for review; do not invent names, grant approval, or stitch isolated words into
+new speech. Interrupted audio must not masquerade as a completed reusable take.
+
+Current review findings (not a claim of new performance measurements):
+
+- `Worker.run` already loads one resident engine; `EvanEngine` warms the GPU
+  before readiness. `Worker.render` already streams PCM and checks compatible
+  caches before inference. These are existing behaviors, not new optimizations.
+- With a configured library, completed ordinary-cache hits and new takes go
+  through `LibraryPassageCache.enqueue` before segment completion. That extra
+  library copy/flush is synchronous, even when the ordinary hot cache archives
+  asynchronously. A durable SSD library outbox with verified background delivery
+  is the next way to remove this disk wait without losing completed audio.
+- Library capture is still optional at the CLI/configuration level. Existing
+  local launch configuration supplies it, but this is not universal enforcement.
+  Production readiness requires configured durable capture, visible persistence
+  failures and retry/recovery; silently disabling capture is not acceptable.
+  Offline-archive handling needs a durable outbox, not discarded recordings.
+- Word/name/phrase alignment belongs off the inference/playback path. The
+  separate archive watcher and word indexer currently provide this local stage.
+  An indexer backlog must remain observable and resumable.
+- For faster genuinely new speech, benchmark warm uncached requests and separate
+  tokenizer/model/decoder time, client backpressure, and disk persistence time.
+  Optimize the measured bottleneck and verify voice quality before changing
+  precision, backend or model. A larger word index is not faster inference.
+- Test next-passage lookahead, stable phrase boundaries and cached playback
+  separately from synthesis throughput. Measure first received PCM, first audible
+  speech on the phone, sustained generation rate and buffering at 2x playback.
+
+This records the required behavior and outstanding work. It does not claim that
+mandatory capture in every deployment, the SSD library outbox, or an uncached
+inference speedup has been implemented or demonstrated by this review.
